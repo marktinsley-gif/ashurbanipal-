@@ -2,6 +2,7 @@
 // each building and connection, and marks the choices the player can click.
 
 import { iconSvg } from './icons.js';
+import { MAP_ART, MAP_DEFS } from './art.js';
 import { BOARD, BUILDING_NAMES, LINKS, PLACES, PLACE_BY_ID, REGIONS, SPOTS, project } from '../data/map.js';
 
 export const GOOD_COLOURS = { G: '#f0b429', T: '#7e57c2', I: '#78909c', H: '#8d5524', C: '#2e7d32', P: '#d2691e' };
@@ -117,11 +118,15 @@ export function renderBoard(state, opts = {}) {
   const zoomable = !opts.zoom && opts.zoomable !== false;
   const zAttr = (id) => (zoomable ? ` data-zoom="${id}"` : '');
   out.push(`<svg class="board${opts.zoom ? ' zoomed' : ''}" viewBox="${vb.map((n) => n.toFixed(0)).join(' ')}" role="img" aria-label="Map of the Near East around 650 BC${opts.zoom ? `, zoomed into ${esc(REGIONS.find((r) => r.id === opts.zoom)?.name ?? '')}` : ''}">`);
-  out.push(`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern></defs>`);
+  out.push(`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern>${opts.art ? MAP_DEFS : ''}</defs>`);
   // When zoomed in, clicking open land outside the regions zooms back out (Mark, 2026-12-23).
   out.push(`<rect class="land${opts.zoom ? ' unzoom' : ''}" x="0" y="0" width="${BOARD.w}" height="${BOARD.h}"${opts.zoom ? ' data-unzoom="1"' : ''}/>`);
-  for (const poly of [MED, GULF, REDSEA, CASPIAN, CYPRUS, VAN, URMIA]) out.push(`<path class="sea" d="${xy(poly)}Z"/>`);
+  for (const poly of [MED, GULF, REDSEA, CASPIAN, CYPRUS, VAN, URMIA]) {
+    out.push(`<path class="sea" d="${xy(poly)}Z"/>`);
+    if (opts.art && poly !== CYPRUS) out.push(`<path class="sea-waves" d="${xy(poly)}Z"/>`);
+  }
   for (const d of RIVER_PATHS.full) out.push(`<path class="river" d="${d}"/>`);
+  if (opts.art) out.push(MAP_ART);
 
   // Region areas: a shaded, padded outline round each region's towns, with
   // the region's die number beside its name.
