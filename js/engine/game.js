@@ -513,6 +513,7 @@ export function applyAction(prev, action) {
     log(state, player, `${p.name} is ${r.name} of ${REGION_BY_ID[r.home].name}: ${r.text}`);
     const left = pending.options.filter((h) => h !== r.home);
     const next = player > 0 ? { type: 'ruler', player: player - 1, options: left } : null;
+    if (r.power === 'tyre') p.silver = state.settings.tyreSilver; // Baal starts richer (Mark, 2026-12-25)
     if (r.power === 'nile4') {
       // Psamtik starts with a level 1 farm in Memphis.
       const spot = SPOTS.find((sp) => sp.place === 'memphis' && sp.types === 'G' && !state.spots[sp.id])

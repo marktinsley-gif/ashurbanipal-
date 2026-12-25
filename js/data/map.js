@@ -44,56 +44,56 @@ export const PLACES = [
   // Assyria: the imperial heartland on the Tigris, plus the western provinces.
   P('nineveh', 'Nineveh', 'AS', 790, 275, ['C', 'I', 'H', 'TI'], "Ashurbanipal's capital and library; palace workshops and the royal armoury.", { capital: true }),
   P('kalhu', 'Kalhu', 'AS', 770, 355, ['I', 'H'], 'Nimrud. Fort Shalmaneser stored weapons and mustered chariot horses.'),
-  P('assur', 'Assur', 'AS', 685, 375, ['T', 'TI'], 'The old religious capital; a merchant city famous for its textile trade.'),
-  P('arbela', 'Arbela', 'AS', 885, 320, ['H', 'P', 'GH', 'C'], "Ishtar's city on the plain below the Zagros, where horses came in from the east."),
+  P('assur', 'Assur', 'AS', 685, 375, ['T', 'TI', 'G'], 'The old religious capital; a merchant city famous for its textile trade.'),
+  P('arbela', 'Arbela', 'AS', 885, 320, ['H', 'C'], "Ishtar's city on the plain below the Zagros, where horses came in from the east."),
   P('dursharrukin', 'Dur-Sharrukin', 'AS', 725, 195, ['I', 'H', 'C'], "Sargon II's palace city, with stores of iron tools and bars."),
-  P('guzana', 'Guzana', 'AS', 640, 255, ['I', 'GT', 'P'], 'Tell Halaf. A provincial capital among the Khabur grain lands.'),
-  P('harran', 'Harran', 'AS', 575, 190, ['H', 'GT', 'I'], "The moon god Sin's city, on the great caravan crossroads."),
-  P('carchemish', 'Carchemish', 'AS', 485, 205, ['I', 'PI', 'C'], 'The Euphrates crossing; its "mina of Carchemish" was a trade standard.'),
+  P('guzana', 'Guzana', 'AS', 640, 255, ['P'], 'Tell Halaf. A provincial capital among the Khabur grain lands.'),
+  P('harran', 'Harran', 'AS', 575, 190, ['H', 'I'], "The moon god Sin's city, on the great caravan crossroads."),
+  P('carchemish', 'Carchemish', 'AS', 485, 205, ['PI', 'C'], 'The Euphrates crossing; its "mina of Carchemish" was a trade standard.'),
 
   // Babylonia: irrigated plains, wool and temple workshops.
-  P('babylon', 'Babylon', 'BA', 650, 565, ['P', 'GT', 'TI'], 'The great city on the Euphrates; grain, wool and temple workshops.', { capital: true }),
+  P('babylon', 'Babylon', 'BA', 650, 565, ['P', 'GT', 'TI', 'G'], 'The great city on the Euphrates; grain, wool and temple workshops.', { capital: true }),
   P('sippar', 'Sippar', 'BA', 610, 490, ['C', 'T'], "The sun god's temple estates kept huge herds and fields."),
-  P('durkurigalzu', 'Dur-Kurigalzu', 'BA', 700, 450, ['G', 'H'], 'A Kassite fortress city where the Tigris and Euphrates come close.'),
+  P('durkurigalzu', 'Dur-Kurigalzu', 'BA', 700, 450, ['H'], 'A Kassite fortress city where the Tigris and Euphrates come close.'),
   P('borsippa', 'Borsippa', 'BA', 560, 620, ['T', 'GT'], "Nabu's temple city, twin of Babylon, with its weaving workshops."),
   P('nippur', 'Nippur', 'BA', 755, 570, ['G', 'GT'], "Enlil's holy city, ringed by canals and farmland."),
-  P('uruk', 'Uruk', 'BA', 720, 655, ['T', 'GT'], "Ishtar's Eanna temple ran great flocks and textile workshops."),
-  P('ur', 'Ur', 'BA', 820, 705, ['G', 'P'], 'The old port city, where copper from Magan came up the Gulf.', { port: true }),
-  P('der', 'Der', 'BA', 830, 450, ['H', 'GH'], 'The frontier gate to Elam and the horse country of the Zagros.'),
+  P('uruk', 'Uruk', 'BA', 720, 655, ['T', 'GT', 'G'], "Ishtar's Eanna temple ran great flocks and textile workshops."),
+  P('ur', 'Ur', 'BA', 820, 705, ['G', 'P', 'T'], 'The old port city, where copper from Magan came up the Gulf.', { port: true }),
+  P('der', 'Der', 'BA', 830, 450, ['H'], 'The frontier gate to Elam and the horse country of the Zagros.'),
 
   // Elam: the Susiana plain and the Iranian highlands.
   P('susa', 'Susa', 'EL', 990, 540, ['P', 'T', 'I', 'H'], 'The Elamite capital on its rich plain, sacked by Ashurbanipal in 647 BC.', { capital: true }),
   P('madaktu', 'Madaktu', 'EL', 915, 480, ['H', 'P', 'GC'], 'Royal city on the road from Der, where Elam met Assyrian armies.'),
   P('bitimbi', 'Bit-Imbi', 'EL', 950, 400, ['H', 'I', 'C'], 'A fortress guarding the wooded mountain passes.'),
-  P('duruntash', 'Dur-Untash', 'EL', 945, 630, ['I', 'G', 'C'], 'Chogha Zanbil, the great ziggurat city.'),
+  P('duruntash', 'Dur-Untash', 'EL', 945, 630, ['I', 'C'], 'Chogha Zanbil, the great ziggurat city.'),
   P('hidalu', 'Hidalu', 'EL', 1040, 670, ['H', 'C', 'I'], 'A royal refuge in the foothills, rich in pasture.'),
   P('anshan', 'Anshan', 'EL', 1065, 590, ['P', 'H', 'IP'], 'Highland city of copper mines and horse breeding.'),
-  P('liyan', 'Liyan', 'EL', 1000, 725, ['T', 'C', 'P'], 'The Elamite port on the Gulf.', { port: true }),
+  P('liyan', 'Liyan', 'EL', 1000, 725, ['T', 'C'], 'The Elamite port on the Gulf.', { port: true }),
 
   // Egypt: the Nile valley and delta; grain above all.
-  P('memphis', 'Memphis', 'EG', 120, 610, ['P', 'C', 'GT'], "Ptah's city, Egypt's old capital and greatest market.", { capital: true }),
+  P('memphis', 'Memphis', 'EG', 120, 610, ['P', 'C', 'GT', 'G'], "Ptah's city, Egypt's old capital and greatest market.", { capital: true }),
   P('heliopolis', 'Heliopolis', 'EG', 215, 590, ['G', 'T'], "Ra's temple city, with vast estates."),
-  P('sais', 'Sais', 'EG', 85, 480, ['T', 'GT'], 'Seat of Psamtik I, who freed Egypt from Assyria around 656 BC.', { port: true }),
+  P('sais', 'Sais', 'EG', 85, 480, ['T', 'GT', 'G'], 'Seat of Psamtik I, who freed Egypt from Assyria around 656 BC.', { port: true }),
   P('bubastis', 'Bubastis', 'EG', 140, 540, ['G', 'GT'], "Bastet's city in the eastern delta."),
   P('tanis', 'Tanis', 'EG', 185, 470, ['T', 'G'], 'Delta royal city and port facing the Levant.', { port: true }),
   P('pelusium', 'Pelusium', 'EG', 265, 505, ['H', 'P'], "Egypt's eastern gate, where the Way of Horus leaves for Gaza.", { port: true }),
   P('herakleopolis', 'Herakleopolis', 'EG', 70, 690, ['G', 'GH'], 'Capital of Middle Egypt, among the richest grain lands.'),
-  P('thebes', 'Thebes', 'EG', 175, 725, ['H', 'P'], "Amun's city, last seat of the Kushite kings, with their prized horses and desert mines."),
+  P('thebes', 'Thebes', 'EG', 175, 725, ['H', 'P', 'G'], "Amun's city, last seat of the Kushite kings, with their prized horses and desert mines."),
 
   // Phoenicia and the Levant: purple cloth, metals and sea trade.
-  P('tyre', 'Tyre', 'PH', 320, 410, ['C', 'I', 'TC'], 'The island city of merchants and Tyrian purple.', { capital: true, port: true }),
-  P('sidon', 'Sidon', 'PH', 330, 340, ['C', 'TI'], 'Rival of Tyre, famous for metalwork and dyed cloth.', { port: true }),
-  P('byblos', 'Byblos', 'PH', 345, 275, ['C', 'C', 'I'], "Egypt's oldest trading partner, the cedar port.", { port: true }),
+  P('tyre', 'Tyre', 'PH', 320, 410, ['C', 'I', 'TC', 'T'], 'The island city of merchants and Tyrian purple.', { capital: true, port: true }),
+  P('sidon', 'Sidon', 'PH', 330, 340, ['C', 'TI', 'T'], 'Rival of Tyre, famous for metalwork and dyed cloth.', { port: true }),
+  P('byblos', 'Byblos', 'PH', 345, 275, ['C', 'I'], "Egypt's oldest trading partner, the cedar port.", { port: true }),
   P('arwad', 'Arwad', 'PH', 370, 210, ['T', 'C'], 'The island fortress port of the north.', { port: true }),
-  P('akko', 'Akko', 'PH', 355, 480, ['P', 'C'], 'Harbour town with grain lands behind it.'),
-  P('damascus', 'Damascus', 'PH', 460, 420, ['P', 'C', 'GH', 'I'], 'Aramean oasis city where caravan roads meet.'),
+  P('akko', 'Akko', 'PH', 355, 480, ['C'], 'Harbour town with grain lands behind it.'),
+  P('damascus', 'Damascus', 'PH', 460, 420, ['P', 'C', 'GH'], 'Aramean oasis city where caravan roads meet.'),
   P('hamath', 'Hamath', 'PH', 455, 290, ['H', 'GC'], 'On the Orontes, known for its chariot horses.'),
-  P('gaza', 'Gaza', 'PH', 345, 555, ['T', 'P'], 'The last stop before the desert road to Egypt.'),
+  P('gaza', 'Gaza', 'PH', 345, 555, ['P'], 'The last stop before the desert road to Egypt.'),
 
   // Urartu: the mountain kingdom of horses and metalwork.
   P('tushpa', 'Tushpa', 'UR', 775, 135, ['P', 'H', 'I', 'IP'], 'The Urartian capital on the Van rock.', { capital: true }),
-  P('erebuni', 'Erebuni', 'UR', 790, 50, ['C', 'P', 'GH'], 'Fortress and granary city in the Ararat plain.'),
-  P('argishtihinili', 'Argishtihinili', 'UR', 650, 55, ['P', 'H', 'C'], 'Royal city with irrigated fields on the Araxes.'),
+  P('erebuni', 'Erebuni', 'UR', 790, 50, ['P', 'GH'], 'Fortress and granary city in the Ararat plain.'),
+  P('argishtihinili', 'Argishtihinili', 'UR', 650, 55, ['P', 'H'], 'Royal city with irrigated fields on the Araxes.'),
   P('musasir', 'Musasir', 'UR', 905, 215, ['I', 'P', 'C'], "Haldi's temple in the wooded hills, whose bronze treasure Sargon II carried off."),
   P('bastam', 'Bastam', 'UR', 925, 110, ['H', 'G', 'P'], 'A fortress with vast stables for the royal horses.'),
   P('altintepe', 'Altintepe', 'UR', 495, 95, ['P', 'IP'], 'Western stronghold near the copper mines, famed for its bronze work.'),
@@ -143,6 +143,25 @@ export const LINKS = [
   L('susa', 'duruntash', 'river'), L('duruntash', 'ur', 'river'),
 ];
 
+// Towns taken off the map for the shorter game (Mark, 2026-12-25; he may want some back).
+// To restore a town, delete it from this list and remove any joining road that bypasses it.
+// Its spaces above are the 121-space map's and may need trimming.
+export const REMOVED_TOWNS = ['dursharrukin', 'borsippa', 'bitimbi', 'heliopolis', 'arwad', 'bastam', 'altintepe', 'tanis', 'hidalu'];
+// Roads that join the network up where a removed town used to be.
+const JOINING_ROADS = [
+  L('babylon', 'uruk'), // was via Borsippa
+  L('memphis', 'bubastis'), // was via Heliopolis
+  L('byblos', 'hamath'), // was via Arwad
+  L('tushpa', 'erebuni'), // was via Bastam
+  L('kayalidere', 'carchemish'), // was via Altintepe
+  L('duruntash', 'anshan'), // was via Hidalu
+];
+{
+  const gone = new Set(REMOVED_TOWNS);
+  for (let i = PLACES.length - 1; i >= 0; i--) if (gone.has(PLACES[i].id)) PLACES.splice(i, 1);
+  for (let i = LINKS.length - 1; i >= 0; i--) if (gone.has(LINKS[i].a) || gone.has(LINKS[i].b)) LINKS.splice(i, 1);
+  LINKS.push(...JOINING_ROADS);
+}
 export const PLACE_BY_ID = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 export const REGION_BY_ID = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
 LINKS.forEach((l, i) => (l.id = i));

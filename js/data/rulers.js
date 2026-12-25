@@ -6,7 +6,7 @@ export const RULERS = [
   { home: 'BA', name: 'Shamash-shum-ukin', power: 'library', title: 'Babylon’s scribes', text: 'Start the game with a building discount tile of your choice.' },
   { home: 'EG', name: 'Psamtik I', power: 'nile4', title: 'Lord of the Nile', text: 'Start with a level 1 farm in Memphis. Build river routes without the Phoenician pilots tile; each use of one of your river routes gives you 1 extra point.' },
   { home: 'EL', name: 'Teumman', power: 'raids', title: 'Elamite raids', text: 'Once per era, set the shared die you were handed to any number before you use it.' },
-  { home: 'PH', name: 'Baal I of Tyre', power: 'tyre', title: 'Tyrian ships', text: 'Build sea lanes without the Phoenician pilots tile; whenever someone uses one of your sea lanes you also take 2 silver.' },
+  { home: 'PH', name: 'Baal I of Tyre', power: 'tyre', title: 'Tyrian ships', text: 'Start with 35 silver. Build sea lanes without the Phoenician pilots tile; whenever someone uses one of your sea lanes you also take 2 silver.' },
   { home: 'UR', name: 'Rusa II', power: 'smiths', title: 'Urartian smiths', text: 'Develop costs you no iron.' },
 ];
 export const RULER_BY_HOME = Object.fromEntries(RULERS.map((r) => [r.home, r]));

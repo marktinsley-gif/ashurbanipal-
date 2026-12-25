@@ -5,6 +5,7 @@ export const SETTING_LABELS = {
   roundsPerEra: 'Rounds per era',
   dice: 'Dice rolled each turn (plus the shared die)',
   startingSilver: 'Starting silver',
+  tyreSilver: 'Starting silver for Baal of Tyre',
   incomeAction: 'Silver for “take silver” instead of an action',
   priceMin: 'Lowest market price',
   priceMax: 'Highest market price',
@@ -47,7 +48,7 @@ export const RULES_HTML = `
 </ul>
 
 <h3>How the game runs</h3>
-<p><b>Setup.</b> Each player chooses a ruler, starting with the last player in turn order and going backwards (see Rulers, below). Everyone starts with 20 silver and is already present in all six capitals, which hold the markets.</p>
+<p><b>Setup.</b> Each player chooses a ruler, starting with the last player in turn order and going backwards (see Rulers, below). Everyone starts with 20 silver (Baal of Tyre 35) and is already present in all six capitals, which hold the markets.</p>
 <p><b>Eras and rounds.</b> The game lasts 6 eras of 3 rounds. In each round every player takes one turn, in order. At the end of each era two regions score majorities. The full scoring order is shown on the table from the first turn.</p>
 <p><b>Your board.</b> You have six building types, each a column of 8 levels, built from the top down. Completing a <b>row</b> (the same level in all six columns) earns a technology tile.</p>
 
@@ -94,12 +95,12 @@ export const RULES_HTML = `
 <li><b>Farm:</b> copper and textiles.</li>
 <li><b>Copper mine:</b> cedar and textiles.</li>
 </ul>
-<p>At the end of the game, stables, lumber camps and copper mines score 0, 1, 2, 4, 6, 9, 13 and 18 points for levels 1 to 8. The other three score differently, as their jobs say.</p>
+<p>At the end of the game, stables, lumber camps and copper mines score 0, 1, 2, 3, 4, 6, 8 and 10 points for levels 1 to 8. The other three score differently, as their jobs say.</p>
 <p><b>Each building has a job</b> (first guesses, all in the settings):</p>
 <ul>
-<li><b>Weaving house:</b> few points early, many late (0, 1, 2, 3, 5, 9, 14, 20).</li>
-<li><b>Farm:</b> steady points from level 1 (2, 2, 3, 3, 4, 6, 8, 10).</li>
-<li><b>Forge:</b> scores less at the end (0, 0, 1, 1, 2, 4, 6, 8) but produces more (1 to 4), and scores 1 point each time it produces.</li>
+<li><b>Weaving house:</b> nothing for the first three levels, then far more than any other building (0, 0, 0, 1, 5, 11, 19, 28).</li>
+<li><b>Farm:</b> steady points from level 1 (2, 3, 4, 4, 5, 6, 8, 10).</li>
+<li><b>Forge:</b> scores a little less at the end (0, 0, 1, 2, 3, 5, 7, 9) but produces more (1 to 4), and scores 1 point each time it produces.</li>
 <li><b>Lumber camp:</b> from level 6, each one counts as two buildings for majorities.</li>
 <li><b>Stables:</b> stables at levels 2, 4, 6 and 8 each give a free road (any region you can connect to, no cost).</li>
 <li><b>Copper mine:</b> levels 2, 4 and 6 each give a technology tile, without needing a row.</li>
@@ -143,7 +144,7 @@ export const RULES_HTML = `
 <li><b>Shamash-shum-ukin of Babylonia</b>, Babylon's scribes: start with a building discount tile of your choice.</li>
 <li><b>Psamtik I of Egypt</b>, Lord of the Nile: start with a level 1 farm in Memphis. Build river routes without the Phoenician pilots tile; each use of one of your river routes gives you 1 extra point.</li>
 <li><b>Teumman of Elam</b>, Elamite raids: once per era, set the shared die you were handed to any number before you use it.</li>
-<li><b>Baal I of Tyre</b>, Tyrian ships: build sea lanes without the Phoenician pilots tile; whenever someone uses one of your sea lanes you also take 2 silver.</li>
+<li><b>Baal I of Tyre</b>, Tyrian ships: start with 35 silver instead of 20. Build sea lanes without the Phoenician pilots tile; whenever someone uses one of your sea lanes you also take 2 silver.</li>
 <li><b>Rusa II of Urartu</b>, Urartian smiths: Develop costs you no iron.</li>
 </ul>
 <p class="muted">All numbers are placeholders: change them under “Placeholder numbers”. Inflation is off but can be switched back on there.</p>`;

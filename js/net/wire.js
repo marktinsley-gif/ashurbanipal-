@@ -5,7 +5,7 @@
 import { mergeSettings } from '../engine/settings.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
 
-export const PROTOCOL = 10; // 10: the 121-space map (2026-12-25)
+export const PROTOCOL = 11; // 11: the 92-space map (2026-12-25)
 export const PRESENCE_LIMIT = 4096;
 export const ROOM_PREFIX = 'assyria-';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

@@ -39,15 +39,20 @@ function store(patch) {
   }
 }
 
-// The 2026-12-25 rebalance moved the building spaces and changed these defaults. Games saved
-// before it can't be replayed on the new map, and old custom values would hide the new numbers.
-const RULES_VERSION = 3;
-const REBALANCED = ['roundsPerEra', 'buildingPoints', 'pointsByType', 'recipes'];
+// Releases that moved the building spaces and changed some defaults. Games saved before one
+// can't be replayed on the new map, and old custom values would hide the new numbers.
+const REBALANCED = {
+  3: ['roundsPerEra', 'buildingPoints', 'pointsByType', 'recipes'], // 121 spaces
+  4: ['buildingPoints', 'pointsByType'], // 92 spaces
+};
+const RULES_VERSION = 4;
 function migrate() {
   const old = load();
-  if (old.rules === RULES_VERSION) return;
-  const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !REBALANCED.includes(k)));
-  store({ rules: RULES_VERSION, changes, game: null, game2: null, hosted: null });
+  const from = old.rules ?? 0;
+  if (from >= RULES_VERSION) return;
+  const stale = new Set(Object.entries(REBALANCED).flatMap(([v, keys]) => (Number(v) > from ? keys : [])));
+  const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !stale.has(k)));
+  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, hosted: null });
 }
 migrate();
 
@@ -128,7 +133,7 @@ function renderHome() {
     ['settings', 'Placeholder numbers'],
     ['rules', 'Rules'],
   ];
-  const resume = load().game3;
+  const resume = load().game4;
   let body = '';
   if (app.tab === 'play') {
     body = `
@@ -636,7 +641,7 @@ function onChange() {
     app.ctl = app.table;
     app.screen = 'game';
   }
-  if (app.ctl instanceof GameController && !app.online) store({ game3: app.ctl.save() }); // game3: saved on the 121-space map (2026-12-25)
+  if (app.ctl instanceof GameController && !app.online) store({ game4: app.ctl.save() }); // game4: saved on the 92-space map (2026-12-25)
   if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: { ...app.ctl.save(), table: app.table.saveData() } });
   // A choice made before the state moved on no longer applies.
   const s = viewState();
@@ -755,7 +760,7 @@ document.addEventListener('click', (e) => {
   }
   switch (el.id) {
     case 'resume':
-      startLocal(load().game3);
+      startLocal(load().game4);
       return;
     case 'reset-settings':
       app.settings = mergeSettings(null);

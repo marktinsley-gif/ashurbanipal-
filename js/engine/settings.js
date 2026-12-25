@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
   // Money
   startingSilver: 20,
+  tyreSilver: 35, // Baal of Tyre's starting silver (Mark, 2026-12-25)
   develop: true, // Develop action: skip levels for 1 iron each (Mark, 2026-12-24)
   developRows: true, // skipped levels count towards rows (Mark, 2026-12-24)
   rulers: true, // players draft rulers, last player first: home region doubles majority points, plus a power (Mark, 2026-12-25)
@@ -32,13 +33,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Buildings, by level 1 to 8
   buildSilver: [0, 0, 0, 0, 0, 0, 0, 0], // flat fee on top of the goods: none (Mark, 2026-12-22)
   output: [1, 1, 1, 2, 2, 2, 3, 3], // goods produced
-  buildingPoints: [0, 1, 2, 4, 6, 9, 13, 18], // end-game points, rising every level; steeper at the top (2026-12-25)
+  buildingPoints: [0, 1, 2, 3, 4, 6, 8, 10], // end-game points, rising every level (2026-12-25)
   // Building jobs (2026-12-24, first guesses): each type differs in one way.
   // Points and output by type replace the shared rows above for that type.
   pointsByType: {
-    T: [0, 1, 2, 3, 5, 9, 14, 20], // weaving house: little early, a lot late (2026-12-25)
-    G: [2, 2, 3, 3, 4, 6, 8, 10], // farm: steady from level 1, lower ceiling
-    I: [0, 0, 1, 1, 2, 4, 6, 8], // forge: scores less at the end...
+    T: [0, 0, 0, 1, 5, 11, 19, 28], // weaving house: nothing early, a lot late (Mark, 2026-12-25: clearly different)
+    G: [2, 3, 4, 4, 5, 6, 8, 10], // farm: steady from level 1
+    I: [0, 0, 1, 2, 3, 5, 7, 9], // forge: scores a little less at the end...
   },
   outputByType: {
     I: [1, 1, 2, 2, 3, 3, 4, 4], // ...but produces more (tuned down from 2-5: it flooded the game with silver)

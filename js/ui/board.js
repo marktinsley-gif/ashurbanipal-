@@ -25,7 +25,7 @@ function terrainStyle([x, y, w, h]) {
 // Entries are town ids or [x, y] points.
 const RIVERS = [
   [[150, 770], 'thebes', [120, 700], 'herakleopolis', [95, 645], 'memphis', [100, 540], 'sais', [40, 445]], // Nile
-  ['memphis', 'bubastis', 'tanis', [195, 448]], // Nile, eastern branch
+  ['memphis', 'bubastis', [185, 470], [195, 448]], // Nile, eastern branch (Tanis was at the bend)
   ['bubastis', 'pelusium'], // Nile, Pelusiac branch
   [[470, 0], [500, 120], 'carchemish', [540, 290], [590, 400], 'sippar', 'babylon', [690, 620], 'uruk', [790, 690], 'ur', [832, 734]], // Euphrates
   [[600, 140], [690, 200], [760, 240], 'nineveh', 'kalhu', 'assur', 'durkurigalzu', [760, 500], [800, 600], [846, 731]], // Tigris
