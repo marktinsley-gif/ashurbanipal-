@@ -120,7 +120,16 @@ export function renderBoard(state, opts = {}) {
   out.push(`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern></defs>`);
   // When zoomed in, clicking open land outside the regions zooms back out (Mark, 2026-12-23).
   out.push(`<rect class="land${opts.zoom ? ' unzoom' : ''}" x="0" y="0" width="${BOARD.w}" height="${BOARD.h}"${opts.zoom ? ' data-unzoom="1"' : ''}/>`);
-  for (const poly of [MED, GULF, REDSEA, CASPIAN, CYPRUS, VAN, URMIA]) out.push(`<path class="sea" d="${xy(poly)}Z"/>`);
+  // Water is edged with two fine lines inside the shore, as on an engraved map.
+  [MED, GULF, REDSEA, CASPIAN, CYPRUS, VAN, URMIA].forEach((poly, i) => {
+    const d = `${xy(poly)}Z`;
+    if (poly === CYPRUS) {
+      out.push(`<path class="island" d="${d}"/>`);
+      return;
+    }
+    const lines = [[15, 'shore'], [13, 'water'], [8, 'shore'], [6, 'water']].map(([w, c]) => `<path class="${c}-line" d="${d}" stroke-width="${w}"/>`).join('');
+    out.push(`<clipPath id="water${i}"><path d="${d}"/></clipPath><path class="sea" d="${d}"/><g clip-path="url(#water${i})">${lines}</g><path class="coast" d="${d}"/>`);
+  });
   for (const d of RIVER_PATHS.full) out.push(`<path class="river" d="${d}"/>`);
 
   // Region areas: a shaded, padded outline round each region's towns, with
