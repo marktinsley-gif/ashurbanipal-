@@ -72,6 +72,8 @@ const curve = (pts) => {
   const l = pts[pts.length - 1];
   return d + `L${l[0]},${l[1]}`;
 };
+// The width each name is set to, so it fits its plate in any font.
+const REGION_NAME_WIDTH = { AS: 86, BA: 121, EG: 71, EL: 59, PH: 120, UR: 82 };
 // Each region's die and name, on open land clear of towns, roads, rivers and the sea.
 const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [138, 685], EL: [993, 460], PH: [408, 505], UR: [660, 34] };
 
@@ -135,7 +137,7 @@ export function renderBoard(state, opts = {}) {
   });
   REGIONS.forEach((r, i) => {
     const [x, y] = REGION_LABELS[r.id];
-    out.push(`<g class="region-tag"${zAttr(r.id)} transform="translate(${x},${y})"><rect x="-17" y="-29" width="34" height="34" rx="7" fill="${r.colour}"/>${pips(i + 1)}<text class="region-label" x="24" y="0" fill="${r.colour}">${esc(r.name)}</text></g>`);
+    out.push(`<g class="region-tag"${zAttr(r.id)} transform="translate(${x},${y})"><rect class="region-plate" x="-20" y="-32" width="${REGION_NAME_WIDTH[r.id] + 54}" height="40" rx="9" stroke="${r.colour}"/><rect x="-17" y="-29" width="34" height="34" rx="7" fill="${r.colour}"/>${pips(i + 1)}<text class="region-label" x="24" y="-3" textLength="${REGION_NAME_WIDTH[r.id]}" lengthAdjust="spacingAndGlyphs">${esc(r.name)}</text></g>`);
   });
 
   // Connections.
