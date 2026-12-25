@@ -72,7 +72,8 @@ const curve = (pts) => {
   const l = pts[pts.length - 1];
   return d + `L${l[0]},${l[1]}`;
 };
-const REGION_LABELS = { AS: [520, 310], BA: [470, 715], EG: [24, 570], EL: [960, 470], PH: [380, 520], UR: [400, 40] };
+// Each region's die and name, on open land clear of towns, roads, rivers and the sea.
+const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [138, 685], EL: [993, 460], PH: [408, 505], UR: [660, 34] };
 
 /** The pips of a die face, centred on a 34px tile whose top-left is (-17, -29). */
 function pips(v) {
