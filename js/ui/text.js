@@ -19,6 +19,7 @@ export const SETTING_LABELS = {
   stablesFreeRoad: 'Stables levels that give a free road',
   copperTech: 'Copper mine levels that give a technology tile',
   rulers: 'Rulers drafted at the start (true or false)',
+  leadersScoreLater: 'First two scoring regions are never a player’s home region (true or false)',
   homeMultiplier: 'Majority points multiplier in your ruler’s home region',
   homeEveryEra: 'Home region also scores for you every era (true or false; test option)',
   develop: 'Develop action on (true or false)',
@@ -94,5 +95,5 @@ export const RULES_HTML = `
 <p>Every building in the region produces, including other players'. Each owner sells their goods at that region's price <i>before</i> production. Then each good's price falls by the amount of it produced there (as in Clans of Caledonia).</p>
 <p>Prices run from 1 to 15. There is no inflation (it can be switched back on under “Placeholder numbers”).</p>
 <h3>Scoring</h3>
-<p>At the end of each era two regions score for the most buildings there (connections break ties). The schedule is fixed at the start and shown on the table. At the end, every building scores by its type and level (see each building's job). Players also score by the length of their <b>longest route</b> of their own connections (roads, sea lanes and river routes, each counted once): 15, 10, 5 and 0 points for 1st to 4th. Tied players share the average of the places they cover, rounded down. You need at least one connection to score.</p>
+<p>At the end of each era two regions score for the most buildings there (connections break ties). An era's second region is the next era's first. The order is random, but the <b>first two regions are never a player's home region</b>, so nobody's home region scores before the end of era 2. The order is settled once everyone has a ruler, then shown on the table. At the end, every building scores by its type and level (see each building's job). Players also score by the length of their <b>longest route</b> of their own connections (roads, sea lanes and river routes, each counted once): 15, 10, 5 and 0 points for 1st to 4th. Tied players share the average of the places they cover, rounded down. You need at least one connection to score.</p>
 <p class="muted">All numbers are placeholders: change them under “Placeholder numbers”.</p>`;

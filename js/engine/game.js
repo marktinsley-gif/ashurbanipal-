@@ -51,7 +51,8 @@ export function createGame(setup) {
   const settings = mergeSettings(setup.settings);
   const rng = createRng(setup.seed);
   const order = shuffle(REGIONS.map((r) => r.id), rng);
-  const schedule = order.map((id, i) => ({ primary: id, secondary: order[(i + 1) % order.length] })).slice(0, settings.eras);
+  // With this rule the scoring order depends on the rulers, so it is settled when the draft ends (beginPlay).
+  const later = settings.rulers && settings.leadersScoreLater;
   const state = {
     version: 1,
     settings,
@@ -74,7 +75,8 @@ export function createGame(setup) {
     spots: SPOTS.map(() => null),
     links: LINKS.map(() => null),
     prices: structuredClone(START_PRICES),
-    schedule,
+    schedule: later ? [] : scheduleFrom(order, settings),
+    regionOrder: order,
     era: 0,
     round: 0,
     turn: 0, // index of the player whose turn it is
@@ -88,7 +90,7 @@ export function createGame(setup) {
     log: [],
     lastScoring: null,
   };
-  log(state, null, `Era 1 begins. ${REGION_BY_ID[schedule[0].primary].name} scores first, ${REGION_BY_ID[schedule[0].secondary].name} second.`);
+  if (!later) logFirstEra(state);
   if (settings.rulers) {
     // Rulers are drafted in reverse player order: the last player picks first.
     state.pending = { type: 'ruler', player: state.players.length - 1, options: RULERS.map((r) => r.home) };
@@ -96,6 +98,32 @@ export function createGame(setup) {
   }
   startTurn(state);
   return state;
+}
+
+/** Each era scores two regions; an era's second region is the next era's first. */
+function scheduleFrom(order, settings) {
+  return order.map((id, i) => ({ primary: id, secondary: order[(i + 1) % order.length] })).slice(0, settings.eras);
+}
+
+function logFirstEra(state) {
+  const s = state.schedule[0];
+  log(state, null, `Era 1 begins. ${REGION_BY_ID[s.primary].name} scores first, ${REGION_BY_ID[s.secondary].name} second.`);
+}
+
+/**
+ * The ruler draft is over: settle the scoring order and start the first turn.
+ * The first two regions to score are ones no player's ruler comes from (Mark, 2026-12-25).
+ * The order was shuffled at setup, so picking from it in turn keeps both parts random.
+ */
+function beginPlay(state) {
+  if (!state.schedule.length) {
+    const homes = new Set(state.players.map((p) => p.home));
+    const first = state.regionOrder.filter((id) => !homes.has(id)).slice(0, 2);
+    const rest = state.regionOrder.filter((id) => !first.includes(id));
+    state.schedule = scheduleFrom([...first, ...rest], state.settings);
+    logFirstEra(state);
+  }
+  startTurn(state);
 }
 
 function log(state, player, text, kind = 'move') {
@@ -500,7 +528,7 @@ export function applyAction(prev, action) {
       const options = DISCOUNT_TILES.filter((t) => !taken.has(t));
       if (options.length) state.pending = { type: 'tech', player, options, resume: next, src: 'ruler' };
     }
-    if (!state.pending) startTurn(state);
+    if (!state.pending) beginPlay(state);
     return state;
   }
 
@@ -518,7 +546,7 @@ export function applyAction(prev, action) {
     state.pending = pending.resume;
     if (!state.pending) {
       // The last starting pick of the ruler draft: play begins.
-      startTurn(state);
+      beginPlay(state);
       return state;
     }
     afterAction(state);

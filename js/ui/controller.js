@@ -61,7 +61,9 @@ export class GameController {
     const before = { state: this.state, n: this.history.length };
     const err = this.apply({ ...action, player: this.you });
     if (err) return err;
-    if (action.type === 'reroll' || this.state.pending?.player !== this.you) this.undoStack = [];
+    // No taking back a move that revealed something: new dice, or the scoring order.
+    const revealed = action.type === 'reroll' || before.state.schedule.length !== this.state.schedule.length;
+    if (revealed || this.state.pending?.player !== this.you) this.undoStack = [];
     else this.undoStack.push(before);
     this.release();
     return null;

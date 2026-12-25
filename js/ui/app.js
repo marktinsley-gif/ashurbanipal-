@@ -480,6 +480,7 @@ function renderMarket(s) {
 }
 
 function renderSchedule(s) {
+  if (!s.schedule.length) return '<section class="schedule"><h2>Era scoring</h2><p class="muted">The scoring order is settled once everyone has chosen a ruler. The first two regions won’t be any player’s home region.</p></section>';
   return `<section class="schedule"><h2>Era scoring</h2><ol>${s.schedule
     .map((e, i) => {
       const now = i === s.era && s.phase !== 'over';
@@ -587,6 +588,8 @@ function startLocal(fromSave) {
     settings: app.settings,
     players: [{ name: app.name || 'Player 1', kind: 'human', level: null }, ...BOT_NAMES.map((n, i) => ({ name: n, kind: 'bot', level: app.levels[i] }))],
   };
+  // A game saved before the leaders-score-later rule keeps the scoring order it started with.
+  if (fromSave && setup.settings?.leadersScoreLater === undefined) setup.settings = { ...setup.settings, leadersScoreLater: false };
   app.ctl?.stop?.();
   app.ctl = new GameController({ setup, history: fromSave?.history ?? [], speed: app.speed, onChange, onError: (e) => { console.error(e); app.message = 'Something went wrong: ' + e.message; render(); } });
   app.online = null;

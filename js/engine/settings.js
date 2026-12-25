@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   develop: true, // Develop action: skip levels for 1 iron each (Mark, 2026-12-24)
   developRows: true, // skipped levels count towards rows (Mark, 2026-12-24)
   rulers: true, // players draft rulers, last player first: home region doubles majority points, plus a power (Mark, 2026-12-25)
+  leadersScoreLater: true, // the first two regions in the scoring order are ones no player's ruler comes from (Mark, 2026-12-25)
   homeEveryEra: false, // test: your home region also scores for you in eras it isn't scheduled
   homeMultiplier: 2, // home region majority points are multiplied by this for its player (only when players have homes)
   incomeAction: 4, // silver for spending a pair of dice on "take silver" instead
