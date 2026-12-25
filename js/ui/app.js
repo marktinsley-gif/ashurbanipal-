@@ -163,7 +163,7 @@ function renderHome() {
   return `
   <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>
   <main class="home">
-    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">46 real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Diamonds are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
+    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">46 real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Stars are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
     <section class="panel">
       <nav class="tabs" role="tablist">${tabs.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`).join('')}</nav>
       ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
