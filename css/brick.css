@@ -134,4 +134,7 @@
 .river-bank { fill: none; stroke: #2c6f7a; stroke-width: 5.6; stroke-linecap: round; opacity: .75; }
 :root .river:not(.link) { stroke: #86c3c8; stroke-width: 3.6; }
 :root .region-area { opacity: .2; }
-:root .place-name, :root .region-label { stroke: #f3e6c2; }
+:root .place-name { stroke: #f3e6c2; }
+/* Region names: cream on a dark plate edged in the region's colour, readable over any ground. */
+.region-plate { fill: #0a2b33; stroke-width: 2.5; }
+:root .region-label { font-size: 26px; fill: #fbf4df; stroke: none; }
