@@ -40,7 +40,7 @@ export const RULES_HTML = `
 <h3>Goal</h3>
 <p>Score the most points over 6 eras of 4 rounds. Points come from majorities in the regions scored each era, from other players using your connections, from your buildings and longest route at the end, and from some technology tiles.</p>
 <h3>Rulers</h3>
-<p>Before play, each player chooses a ruler, starting with the last player and going backwards. Your ruler's <b>home region</b> scores <b>double majority points</b> for you whenever it is scored, and you get your ruler's power:</p>
+<p>Before the game starts, each player chooses a ruler, starting with the last player and going backwards. Your ruler's <b>home region</b> scores <b>double majority points</b> for you whenever it is scored, and you get your ruler's power:</p>
 <ul>
 <li><b>Ashurbanipal of Assyria</b>, Assyria's armies: you win every tie for a majority, in any region, before connections are counted.</li>
 <li><b>Shamash-shum-ukin of Babylonia</b>, Babylon's scribes: start with a building discount tile of your choice.</li>

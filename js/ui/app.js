@@ -1,7 +1,7 @@
 // The whole screen: start page, online lobby, the game table and the results.
 // Everything is redrawn from the current state on each change.
 
-import { RULER_BY_HOME } from '../data/rulers.js';
+import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
 import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, optionsFor, pairChoices, presence, routeLeaders } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
@@ -47,6 +47,7 @@ const app = {
   speed: saved.speed ?? 'normal',
   // Only the settings you changed are saved, so new defaults still reach you.
   settings: mergeSettings(saved.changes),
+  draftMap: false, // whether the map is unfolded on the ruler draft screen
   zoom: null, // region id the map is zoomed into, or null for the full map
   ctl: null, // GameController or GuestTable
   table: null, // HostTable or GuestTable when online
@@ -292,11 +293,6 @@ function renderTurnPanel(s) {
     const waiting = app.online === 'guest' && app.table?.sent === app.table?.moves;
     return `<section class="turn"><h2>${pchip(p.player)} ${esc(who.name)}’s turn</h2>${renderDice(s, false)}<p class="muted">${waiting ? 'Sending your move…' : thinking ? 'Thinking…' : p.player === me() ? '' : 'Waiting…'}</p></section>`;
   }
-  if (p.type === 'ruler') {
-    return `<section class="turn"><h2>Choose your ruler</h2><p class="muted small">The last player picks first. Your home region scores double majority points for you, and you get your ruler's power.</p><div class="techs">${p.options
-      .map((h) => { const r = RULER_BY_HOME[h]; return `<button class="tech" data-ruler="${h}"><b>${esc(r.name)} of ${esc(REGION_BY_ID[h].name)}</b><span><i>${esc(r.title)}.</i> ${esc(r.text)}</span></button>`; })
-      .join('')}</div></section>`;
-  }
   if (p.type === 'tech') {
     return `<section class="turn"><h2>${p.src === 'ruler' ? 'Babylon’s scribes: choose your starting discount tile' : 'Row complete: choose a technology tile'}</h2>${TECH_GROUPS.map((g) => {
       const ids = p.options.filter((id) => TECH_BY_ID[id].group === g.id);
@@ -480,7 +476,6 @@ function renderMarket(s) {
 }
 
 function renderSchedule(s) {
-  if (!s.schedule.length) return '<section class="schedule"><h2>Era scoring</h2><p class="muted">The scoring order is settled once everyone has chosen a ruler. The first two regions won’t be any player’s home region.</p></section>';
   return `<section class="schedule"><h2>Era scoring</h2><ol>${s.schedule
     .map((e, i) => {
       const now = i === s.era && s.phase !== 'over';
@@ -515,9 +510,59 @@ function renderResults(s) {
   </div></div>`;
 }
 
+/** Rulers are drafted before play, on their own screen; Babylon's starting tile is part of it. */
+const drafting = (s) => s.phase !== 'over' && (s.pending?.type === 'ruler' || s.pending?.src === 'ruler');
+
+function renderStatus() {
+  return app.online
+    ? `<span class="net ${app.table?.connected() ? 'ok' : 'bad'}">Table ${esc(app.table.code)} · ${app.table?.connected() ? 'online' : 'reconnecting'}</span>`
+    : '';
+}
+
+function renderMap(s, { targets = { spots: new Set(), links: new Set() }, selected = null, region = null } = {}) {
+  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom })}${app.zoom ? `<button class="zoom-out" id="zoom-out">← Full map</button><p class="zoom-hint">Or tap open land to zoom out</p>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>`;
+}
+
+function renderDraft(s) {
+  const mine = myTurn();
+  const p = s.pending;
+  const who = s.players[p.player];
+  const title = mine ? (p.type === 'ruler' ? 'Choose your ruler' : 'Choose your starting tile') : `${pchip(p.player)} ${esc(who.name)} is choosing…`;
+  const owner = (home) => s.players.findIndex((q) => q.home === home);
+  const picks = s.players
+    .map((q, i) => ({ q, i }))
+    .reverse()
+    .map(({ q, i }) => `<li class="${i === p.player ? 'now' : ''}">${pchip(i)} <b>${esc(q.name)}</b> <span class="muted small">${seatLabel(s, i)}</span><span class="pick">${q.home ? `${esc(RULER_BY_HOME[q.home].name)} of ${esc(REGION_BY_ID[q.home].name)}` : i === p.player ? 'choosing' : 'to come'}</span></li>`)
+    .join('');
+  const cards = RULERS.map((r) => {
+    const by = owner(r.home);
+    const open = mine && p.type === 'ruler' && by < 0;
+    return `<button class="tech${by >= 0 ? ' taken' : ''}" ${open ? `data-ruler="${r.home}"` : 'disabled'}><b><i class="rsw" style="background:${REGION_BY_ID[r.home].colour}"></i> ${esc(r.name)} of ${esc(REGION_BY_ID[r.home].name)}</b><span><i>${esc(r.title)}.</i> ${esc(r.text)}</span>${by >= 0 ? `<small>${pchip(by)} ${esc(s.players[by].name)}</small>` : ''}</button>`;
+  }).join('');
+  return `
+  <header class="bar">
+    <b class="brand">Ashurbanipal’s world</b>
+    <span>Before the game: choose rulers</span>
+    ${renderStatus()}
+    <button id="menu">Leave game</button>
+  </header>
+  <main class="draft">
+    <section class="panel">
+      <h2>${title}</h2>
+      <p class="muted small">The last player picks first. Your home region scores double majority points for you, and you get your ruler’s power. The game starts once everyone has a ruler${s.schedule.length ? '' : ', and the scoring order is drawn then'}.</p>
+      <ol class="picks">${picks}</ol>
+    </section>
+    ${mine && p.type === 'tech' ? renderTurnPanel(s) : `<section class="panel"><div class="techs">${cards}</div></section>`}
+    ${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}
+    <button id="draft-map" aria-expanded="${app.draftMap}">${app.draftMap ? 'Hide the map' : 'Look at the map'}</button>
+    ${app.draftMap ? renderMap(s) : ''}
+  </main>`;
+}
+
 function renderGame() {
   const s = viewState();
   if (!s) return `<main class="panel"><p>Loading the table…</p></main>`;
+  if (drafting(s)) return renderDraft(s);
   const targets = { spots: new Set(), links: new Set() };
   let region = null;
   if (myTurn() && ((s.pending.type === 'turn' && app.sel.choice && !app.sel.power) || s.pending.type === 'connect2' || s.pending.type === 'freeroad')) {
@@ -528,20 +573,17 @@ function renderGame() {
       if (t.link !== undefined) targets.links.add(t.link);
     }
   }
-  const status = app.online
-    ? `<span class="net ${app.table?.connected() ? 'ok' : 'bad'}">${app.online === 'host' ? `Table ${esc(app.table.code)}` : `Table ${esc(app.table.code)}`} · ${app.table?.connected() ? 'online' : 'reconnecting'}</span>`
-    : '';
   const sel = app.sel.target;
   return `
   <header class="bar">
     <b class="brand">Ashurbanipal’s world</b>
     <span>${s.phase === 'over' ? 'Game over' : `Era ${s.era + 1} of ${s.settings.eras} · round ${s.round + 1} of ${s.settings.roundsPerEra}`}</span>
-    ${status}
+    ${renderStatus()}
     <button id="menu">Leave game</button>
   </header>
   <main class="game">
     <div class="main-col">
-      <section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected: sel, region, zoom: app.zoom })}${app.zoom ? `<button class="zoom-out" id="zoom-out">← Full map</button><p class="zoom-hint">Or tap open land to zoom out</p>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>
+      ${renderMap(s, { targets, selected: sel, region })}
       ${renderTurnPanel(s)}
       ${renderBoardPanel(s)}
     </div>
@@ -559,6 +601,9 @@ function renderGame() {
 
 function render() {
   const root = $('#app');
+  const now = viewState();
+  const starting = Boolean(now && document.querySelector('.draft') && !drafting(now));
+  if (starting) app.zoom = null; // the draft is over: show the whole map
   const side = document.querySelector('.side');
   const scroll = side ? side.scrollTop : 0;
   if (app.screen === 'home') root.innerHTML = renderHome();
@@ -566,6 +611,7 @@ function render() {
   else root.innerHTML = renderGame();
   const side2 = document.querySelector('.side');
   if (side2) side2.scrollTop = scroll;
+  if (starting) window.scrollTo(0, 0);
 }
 
 function onChange() {
@@ -717,6 +763,11 @@ document.addEventListener('click', (e) => {
       return;
     case 'close-results':
       app.showResults = false;
+      render();
+      return;
+    case 'draft-map':
+      app.draftMap = !app.draftMap;
+      app.zoom = null;
       render();
       return;
     case 'show-results':

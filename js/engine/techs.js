@@ -20,7 +20,7 @@ export const TECHS = [
   { id: 'pts4', group: 'points', name: 'Royal favour (4)', text: 'Score 4 points now.', points: 4 },
   { id: 'pts3', group: 'points', name: 'Royal favour (3)', text: 'Score 3 points now.', points: 3 },
   { id: 'pts2', group: 'points', name: 'Royal favour (2)', text: 'Score 2 points now.', points: 2 },
-  ...GOODS.map((g) => ({ id: 'd' + g, group: 'discount', good: g, name: `${BUILDING_NAMES[g]} builders`, text: `Your ${BUILDING_NAMES[g].toLowerCase()}s need one fewer good (so level 1 and 2 ones are free).` })),
+  ...GOODS.map((g) => ({ id: 'd' + g, group: 'discount', good: g, name: `${BUILDING_NAMES[g]} builders`, text: `Your ${BUILDING_NAMES[g].toLowerCase().replace(/s?$/, 's')} need one fewer good (so level 1 and 2 ones are free).` })),
   ...GOODS.map((g) => ({ id: 'x' + g, group: 'boost', good: g, name: `${GOOD_NAMES[g]} trade`, text: `+1 silver for each ${GOOD_NAMES[g].toLowerCase()} your buildings sell.` })),
   { id: 'dual', group: 'connect', name: 'Road gangs', text: 'When you connect, you may build a second connection in the other die’s region (paid in full).' },
   { id: 'sealanes', group: 'connect', name: 'Phoenician pilots', text: 'You may build sea lanes (and river routes, if the map gets them).' },
