@@ -39,6 +39,18 @@ function store(patch) {
   }
 }
 
+// The 2026-12-25 rebalance moved the building spaces and changed these defaults. Games saved
+// before it can't be replayed on the new map, and old custom values would hide the new numbers.
+const RULES_VERSION = 3;
+const REBALANCED = ['roundsPerEra', 'buildingPoints', 'pointsByType', 'recipes'];
+function migrate() {
+  const old = load();
+  if (old.rules === RULES_VERSION) return;
+  const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !REBALANCED.includes(k)));
+  store({ rules: RULES_VERSION, changes, game: null, game2: null, hosted: null });
+}
+migrate();
+
 const saved = load();
 const app = {
   screen: 'home', // home | lobby | game
@@ -116,7 +128,7 @@ function renderHome() {
     ['settings', 'Placeholder numbers'],
     ['rules', 'Rules'],
   ];
-  const resume = load().game2;
+  const resume = load().game3;
   let body = '';
   if (app.tab === 'play') {
     body = `
@@ -624,7 +636,7 @@ function onChange() {
     app.ctl = app.table;
     app.screen = 'game';
   }
-  if (app.ctl instanceof GameController && !app.online) store({ game: null, game2: app.ctl.save() }); // game2: saved under the west-to-east dice (2026-12-23)
+  if (app.ctl instanceof GameController && !app.online) store({ game3: app.ctl.save() }); // game3: saved on the 121-space map (2026-12-25)
   if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: { ...app.ctl.save(), table: app.table.saveData() } });
   // A choice made before the state moved on no longer applies.
   const s = viewState();
@@ -743,7 +755,7 @@ document.addEventListener('click', (e) => {
   }
   switch (el.id) {
     case 'resume':
-      startLocal(load().game2);
+      startLocal(load().game3);
       return;
     case 'reset-settings':
       app.settings = mergeSettings(null);

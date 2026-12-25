@@ -48,7 +48,7 @@ export const RULES_HTML = `
 
 <h3>How the game runs</h3>
 <p><b>Setup.</b> Each player chooses a ruler, starting with the last player in turn order and going backwards (see Rulers, below). Everyone starts with 20 silver and is already present in all six capitals, which hold the markets.</p>
-<p><b>Eras and rounds.</b> The game lasts 6 eras of 4 rounds. In each round every player takes one turn, in order. At the end of each era two regions score majorities. The full scoring order is shown on the table from the first turn.</p>
+<p><b>Eras and rounds.</b> The game lasts 6 eras of 3 rounds. In each round every player takes one turn, in order. At the end of each era two regions score majorities. The full scoring order is shown on the table from the first turn.</p>
 <p><b>Your board.</b> You have six building types, each a column of 8 levels, built from the top down. Completing a <b>row</b> (the same level in all six columns) earns a technology tile.</p>
 
 <h3>Your turn</h3>
@@ -85,12 +85,21 @@ export const RULES_HTML = `
 
 <h3>Build</h3>
 <p>Place your next building of that type, one level above the last, on an open spot for it in the chosen region that you are connected to. You may have only <b>one building in each town</b>. A spot that takes two building types can only be used while the town has no open spot for that type alone.</p>
-<p>Buildings cost goods, bought at market prices. Higher levels need more: 1 good at levels 1–2, 2 at levels 3–4, then 3, 4, 5 and 6 at levels 5 to 8. Which goods depends on the building.</p>
+<p>Buildings cost goods, bought at market prices. Higher levels need more: 1 good at levels 1–2, 2 at levels 3–4, then 3, 4, 5 and 6 at levels 5 to 8. Each building needs two kinds of goods, taken in turn (first, second, first and so on):</p>
+<ul>
+<li><b>Weaving house:</b> grain and cedar.</li>
+<li><b>Stables:</b> grain and textiles.</li>
+<li><b>Lumber camp:</b> copper and grain.</li>
+<li><b>Forge:</b> cedar and copper.</li>
+<li><b>Farm:</b> copper and textiles.</li>
+<li><b>Copper mine:</b> cedar and textiles.</li>
+</ul>
+<p>At the end of the game, stables, lumber camps and copper mines score 0, 1, 2, 4, 6, 9, 13 and 18 points for levels 1 to 8. The other three score differently, as their jobs say.</p>
 <p><b>Each building has a job</b> (first guesses, all in the settings):</p>
 <ul>
-<li><b>Weaving house:</b> few points early, many late (0, 1, 2, 4, 8, 13, 19, 27).</li>
-<li><b>Farm:</b> steady points from level 1 (2, 2, 3, 3, 3, 3, 3, 3).</li>
-<li><b>Forge:</b> scores little at the end (0 to 3) but produces more (1 to 4), and scores 1 point each time it produces.</li>
+<li><b>Weaving house:</b> few points early, many late (0, 1, 2, 3, 5, 9, 14, 20).</li>
+<li><b>Farm:</b> steady points from level 1 (2, 2, 3, 3, 4, 6, 8, 10).</li>
+<li><b>Forge:</b> scores less at the end (0, 0, 1, 1, 2, 4, 6, 8) but produces more (1 to 4), and scores 1 point each time it produces.</li>
 <li><b>Lumber camp:</b> from level 6, each one counts as two buildings for majorities.</li>
 <li><b>Stables:</b> stables at levels 2, 4, 6 and 8 each give a free road (any region you can connect to, no cost).</li>
 <li><b>Copper mine:</b> levels 2, 4 and 6 each give a technology tile, without needing a row.</li>
@@ -122,7 +131,7 @@ export const RULES_HTML = `
 <h3>End of game scoring</h3>
 <p>After the sixth era's scoring:</p>
 <ul>
-<li><b>Buildings:</b> every building on the map scores by its type and level (see each building's job).</li>
+<li><b>Buildings:</b> every building on the map scores by its type and level (see Build).</li>
 <li><b>Longest route:</b> players score for the length of their longest route of their own connections, each counted once: 15, 10, 5 and 0 points for 1st to 4th. Tied players share the average of their places, rounded down. You need at least one connection to score.</li>
 </ul>
 <p>The player with the most points wins.</p>

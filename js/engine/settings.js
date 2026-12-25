@@ -9,7 +9,7 @@ export const PER_LEVEL = ['buildSilver', 'output', 'buildingPoints', 'buildGoods
 export const DEFAULT_SETTINGS = Object.freeze({
   // Length
   eras: 6,
-  roundsPerEra: 4,
+  roundsPerEra: 3, // 18 rounds in all (Mark, 2026-12-25; was 4)
 
   // Dice: roll this many each turn, plus the shared die from the player before you.
   dice: 4,
@@ -32,13 +32,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Buildings, by level 1 to 8
   buildSilver: [0, 0, 0, 0, 0, 0, 0, 0], // flat fee on top of the goods: none (Mark, 2026-12-22)
   output: [1, 1, 1, 2, 2, 2, 3, 3], // goods produced
-  buildingPoints: [0, 1, 2, 3, 4, 5, 6, 7], // end-game points, rising every level (Mark, 2026-12-23: no set bonus)
+  buildingPoints: [0, 1, 2, 4, 6, 9, 13, 18], // end-game points, rising every level; steeper at the top (2026-12-25)
   // Building jobs (2026-12-24, first guesses): each type differs in one way.
   // Points and output by type replace the shared rows above for that type.
   pointsByType: {
-    T: [0, 1, 2, 4, 8, 13, 19, 27], // weaving house: little early, a lot late (raised 2026-12-25, Mark)
-    G: [2, 2, 3, 3, 3, 3, 3, 3], // farm: steady from level 1, low ceiling
-    I: [0, 0, 1, 1, 2, 2, 3, 3], // forge: scores little at the end...
+    T: [0, 1, 2, 3, 5, 9, 14, 20], // weaving house: little early, a lot late (2026-12-25)
+    G: [2, 2, 3, 3, 4, 6, 8, 10], // farm: steady from level 1, lower ceiling
+    I: [0, 0, 1, 1, 2, 4, 6, 8], // forge: scores less at the end...
   },
   outputByType: {
     I: [1, 1, 2, 2, 3, 3, 4, 4], // ...but produces more (tuned down from 2-5: it flooded the game with silver)
@@ -51,7 +51,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // How many goods a building needs, levels 1 to 8 (Mark, 2026-12-22: more goods as buildings level up).
   buildGoods: [1, 1, 2, 2, 3, 4, 5, 6],
   // Which goods: taken in this order, starting again from the first when the list runs out.
-  recipes: { G: ['I', 'H', 'H'], T: ['G', 'C', 'C'], I: ['C', 'G', 'G'], H: ['G', 'T', 'T'], C: ['P', 'G', 'G'], P: ['C', 'I', 'I'] },
+  // Two goods each, alternating; no building needs iron or horses (Mark, 2026-12-25).
+  recipes: { T: ['G', 'C'], H: ['G', 'T'], C: ['P', 'G'], I: ['C', 'P'], G: ['P', 'T'], P: ['C', 'T'] },
   // End-game points for 1st to 4th longest route of your own connections (Mark, 2026-12-23).
   // Tied players share the average of their places, rounded down (Mark, 2026-12-23).
   longestRoute: [15, 10, 5, 0],
