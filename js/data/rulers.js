@@ -1,0 +1,13 @@
+// The six rulers (Mark, 2026-12-25). Each player drafts one: their home region
+// scores double majority points for them, and they get the ruler's power.
+// Balanced in simulation (all rulers 20-33% wins, 4 players).
+export const RULERS = [
+  { home: 'AS', name: 'Ashurbanipal', power: 'military2', title: 'Assyria’s armies', text: 'You win every tie for a majority, in any region, before connections are counted.' },
+  { home: 'BA', name: 'Shamash-shum-ukin', power: 'library', title: 'Babylon’s scribes', text: 'Start the game with a building discount tile of your choice.' },
+  { home: 'EG', name: 'Psamtik I', power: 'nile4', title: 'Lord of the Nile', text: 'Start with a level 1 farm in Memphis. Build river routes without the Phoenician pilots tile; each use of one of your river routes gives you 1 extra point.' },
+  { home: 'EL', name: 'Teumman', power: 'raids', title: 'Elamite raids', text: 'Once per era, set the shared die you were handed to any number before you use it.' },
+  { home: 'PH', name: 'Baal I of Tyre', power: 'tyre', title: 'Tyrian ships', text: 'Build sea lanes without the Phoenician pilots tile; whenever someone uses one of your sea lanes you also take 2 silver.' },
+  { home: 'UR', name: 'Rusa II', power: 'smiths', title: 'Urartian smiths', text: 'Develop costs you no iron.' },
+];
+export const RULER_BY_HOME = Object.fromEntries(RULERS.map((r) => [r.home, r]));
+export const DISCOUNT_TILES = ['dG', 'dT', 'dI', 'dH', 'dC', 'dP'];

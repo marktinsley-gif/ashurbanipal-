@@ -1,0 +1,206 @@
+// Draws the map as one SVG string. With a game state it also shows who owns
+// each building and connection, and marks the choices the player can click.
+
+import { iconSvg } from './icons.js';
+import { BOARD, BUILDING_NAMES, LINKS, PLACES, PLACE_BY_ID, REGIONS, SPOTS, project } from '../data/map.js';
+
+export const GOOD_COLOURS = { G: '#f0b429', T: '#7e57c2', I: '#78909c', H: '#8d5524', C: '#2e7d32', P: '#d2691e' };
+export const PLAYER_COLOURS = ['#1565c0', '#c62828', '#212121', '#fafafa'];
+export const PLAYER_NAMES_COLOUR = ['Blue', 'Red', 'Black', 'White'];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// Seas, lakes and rivers, in board coordinates. Schematic, for orientation only.
+const MED = [[0, 0], [440, 0], [430, 70], [380, 160], [320, 205], [292, 270], [278, 340], [268, 410], [288, 480], [300, 545], [282, 548], [250, 478], [215, 450], [140, 445], [0, 440]];
+const CYPRUS = [[130, 235], [205, 215], [232, 235], [180, 262], [130, 258]];
+const GULF = [[770, 770], [800, 742], [860, 745], [930, 735], [990, 730], [1060, 750], [1100, 770]];
+const REDSEA = [[262, 590], [300, 640], [318, 770], [282, 770], [258, 660]];
+const CASPIAN = [[1010, 0], [1100, 0], [1100, 330], [1060, 300], [1030, 220], [1005, 120]];
+const VAN = [[690, 120], [735, 110], [748, 140], [715, 165], [685, 150]];
+const URMIA = [[845, 150], [870, 140], [878, 185], [858, 200], [842, 180]];
+// Rivers run through their river towns, so each river route is drawn as the
+// stretch of river between its two towns (Mark, 2026-12-25: river and route are one line).
+// Entries are town ids or [x, y] points.
+const RIVERS = [
+  [[150, 770], 'thebes', [120, 700], 'herakleopolis', [95, 645], 'memphis', [100, 540], 'sais', [40, 445]], // Nile
+  ['memphis', 'bubastis', 'tanis', [195, 448]], // Nile, eastern branch
+  ['bubastis', 'pelusium'], // Nile, Pelusiac branch
+  [[470, 0], [500, 120], 'carchemish', [540, 290], [590, 400], 'sippar', 'babylon', [690, 620], 'uruk', [790, 690], 'ur', [835, 745]], // Euphrates
+  [[600, 140], [690, 200], [760, 240], 'nineveh', 'kalhu', 'assur', 'durkurigalzu', [760, 500], [800, 600], [850, 742]], // Tigris
+  [[1040, 470], 'susa', 'duruntash', [880, 690], 'ur'], // Karun and Dez, to the marshes by Ur
+];
+/** Smooth curve through every point (Catmull-Rom as cubic Béziers): the whole river, and each stretch between towns. */
+const RIVER_PATHS = (() => {
+  const full = [];
+  const stretch = new Map();
+  for (const r of RIVERS) {
+    const pts = r.map((e) => (typeof e === 'string' ? [PLACE_BY_ID[e].x, PLACE_BY_ID[e].y] : e));
+    const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      segs.push(`C${c1.map((n) => n.toFixed(1))} ${c2.map((n) => n.toFixed(1))} ${p2}`);
+    }
+    full.push(`M${pts[0]}${segs.join('')}`);
+    // Each stretch from one town to the next town along the river.
+    const towns = r.map((e, i) => [e, i]).filter(([e]) => typeof e === 'string');
+    for (let k = 0; k < towns.length - 1; k++) {
+      const [a, i] = towns[k], [b, j] = towns[k + 1];
+      const d = `M${pts[i]}${segs.slice(i, j).join('')}`;
+      stretch.set(`${a}|${b}`, d);
+      // Reversed for a link listed the other way round.
+      const rp = pts.slice(i, j + 1).reverse();
+      const Q = (x) => rp[Math.max(0, Math.min(rp.length - 1, x))];
+      let rd = `M${rp[0]}`;
+      for (let x = 0; x < rp.length - 1; x++) {
+        const [q0, q1, q2, q3] = [x === 0 ? P(j + 1) : Q(x - 1), Q(x), Q(x + 1), x + 2 >= rp.length ? P(i - 1) : Q(x + 2)];
+        rd += `C${[q1[0] + (q2[0] - q0[0]) / 6, q1[1] + (q2[1] - q0[1]) / 6].map((n) => n.toFixed(1))} ${[q2[0] - (q3[0] - q1[0]) / 6, q2[1] - (q3[1] - q1[1]) / 6].map((n) => n.toFixed(1))} ${q2}`;
+      }
+      stretch.set(`${b}|${a}`, rd);
+    }
+  }
+  return { full, stretch };
+})();
+
+const xy = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join('');
+const curve = (pts) => {
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) d += `Q${pts[i][0]},${pts[i][1]} ${(pts[i][0] + pts[i + 1][0]) / 2},${(pts[i][1] + pts[i + 1][1]) / 2}`;
+  const l = pts[pts.length - 1];
+  return d + `L${l[0]},${l[1]}`;
+};
+const REGION_LABELS = { AS: [520, 310], BA: [470, 715], EG: [24, 570], EL: [960, 470], PH: [380, 520], UR: [400, 40] };
+
+/** The pips of a die face, centred on a 34px tile whose top-left is (-17, -29). */
+function pips(v) {
+  const at = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[v];
+  return at.map((k) => { const cx = -17 + 8 + ((k - 1) % 3) * 9, cy = -29 + 8 + Math.floor((k - 1) / 3) * 9; return `<circle cx="${cx}" cy="${cy}" r="3" fill="#fff"/>`; }).join('');
+}
+
+/** Convex hull of points (monotone chain). */
+function convexHull(pts) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const q of p) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop(); lower.push(q); }
+  const upper = [];
+  for (const q of p.slice().reverse()) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop(); upper.push(q); }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+// Towns whose build spots sit above the town rather than below it.
+const ABOVE = new Set(['nineveh', 'tushpa', 'tanis', 'sais', 'heliopolis', 'bubastis', 'kalhu', 'babylon', 'borsippa']);
+
+/**
+ * @param {any} state the game state, or null for an empty map
+ * @param {{ targets?: { spots?: Set<number>, links?: Set<number> }, selected?: string | null, region?: string | null }} opts
+ */
+/** A view box round one region, in the board's proportions. */
+function zoomBox(regionId) {
+  const ps = PLACES.filter((p) => p.region === regionId).map(project);
+  if (!ps.length) return [0, 0, BOARD.w, BOARD.h];
+  let x0 = Math.min(...ps.map((p) => p.x)) - 90, x1 = Math.max(...ps.map((p) => p.x)) + 90;
+  let y0 = Math.min(...ps.map((p) => p.y)) - 70, y1 = Math.max(...ps.map((p) => p.y)) + 70;
+  const ratio = BOARD.w / BOARD.h;
+  let w = x1 - x0, h = y1 - y0;
+  if (w / h < ratio) { const nw = h * ratio; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / ratio; y0 -= (nh - h) / 2; h = nh; }
+  x0 = Math.max(0, Math.min(BOARD.w - w, x0));
+  y0 = Math.max(0, Math.min(BOARD.h - h, y0));
+  return [x0, y0, Math.min(w, BOARD.w), Math.min(h, BOARD.h)];
+}
+
+export function renderBoard(state, opts = {}) {
+  const targets = opts.targets ?? {};
+  const out = [];
+  const vb = opts.zoom ? zoomBox(opts.zoom) : [0, 0, BOARD.w, BOARD.h];
+  const zoomable = !opts.zoom && opts.zoomable !== false;
+  const zAttr = (id) => (zoomable ? ` data-zoom="${id}"` : '');
+  out.push(`<svg class="board${opts.zoom ? ' zoomed' : ''}" viewBox="${vb.map((n) => n.toFixed(0)).join(' ')}" role="img" aria-label="Map of the Near East around 650 BC${opts.zoom ? `, zoomed into ${esc(REGIONS.find((r) => r.id === opts.zoom)?.name ?? '')}` : ''}">`);
+  out.push(`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern></defs>`);
+  // When zoomed in, clicking open land outside the regions zooms back out (Mark, 2026-12-23).
+  out.push(`<rect class="land${opts.zoom ? ' unzoom' : ''}" x="0" y="0" width="${BOARD.w}" height="${BOARD.h}"${opts.zoom ? ' data-unzoom="1"' : ''}/>`);
+  for (const poly of [MED, GULF, REDSEA, CASPIAN, CYPRUS, VAN, URMIA]) out.push(`<path class="sea" d="${xy(poly)}Z"/>`);
+  for (const d of RIVER_PATHS.full) out.push(`<path class="river" d="${d}"/>`);
+
+  // Region areas: a shaded, padded outline round each region's towns, with
+  // the region's die number beside its name.
+  REGIONS.forEach((r, i) => {
+    const hull = convexHull(PLACES.filter((p) => p.region === r.id).map((p) => [p.x, p.y]));
+    const d = hull.map(([x, y], j) => `${j ? 'L' : 'M'}${x},${y}`).join('') + 'Z';
+    out.push(`<path class="region-area" d="${d}" fill="${r.colour}" stroke="${r.colour}"${zAttr(r.id)}><title>${esc(r.name)}${zoomable ? ': click to zoom in' : ''}</title></path>`);
+  });
+  REGIONS.forEach((r, i) => {
+    const [x, y] = REGION_LABELS[r.id];
+    out.push(`<g class="region-tag"${zAttr(r.id)} transform="translate(${x},${y})"><rect x="-17" y="-29" width="34" height="34" rx="7" fill="${r.colour}"/>${pips(i + 1)}<text class="region-label" x="24" y="0" fill="${r.colour}">${esc(r.name)}</text></g>`);
+  });
+
+  // Connections.
+  for (const l of LINKS) {
+    const a = project(PLACE_BY_ID[l.a]);
+    const b = project(PLACE_BY_ID[l.b]);
+    const owner = state?.links?.[l.id] ?? null;
+    const target = targets.links?.has(l.id);
+    const cls = ['link', l.kind, owner !== null ? 'built' : '', target ? 'target' : '', opts.selected === `l${l.id}` ? 'selected' : ''].join(' ');
+    let d;
+    if (l.kind === 'river' && RIVER_PATHS.stretch.has(`${l.a}|${l.b}`)) {
+      // The river itself: its stretch between the two towns.
+      d = RIVER_PATHS.stretch.get(`${l.a}|${l.b}`);
+    } else if (l.kind === 'sea') {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const bend = Math.min(60, len * 0.25);
+      const cx = mx + (dy / len) * bend, cy = my - (dx / len) * bend;
+      d = `M${a.x},${a.y}Q${cx.toFixed(1)},${cy.toFixed(1)} ${b.x},${b.y}`;
+    } else {
+      d = `M${a.x},${a.y}L${b.x},${b.y}`;
+    }
+    const stroke = owner !== null ? ` style="stroke:${PLAYER_COLOURS[owner]}"` : '';
+    if (owner !== null) out.push(`<path class="link-casing" d="${d}"/>`);
+    out.push(`<path class="${cls}" d="${d}"${stroke} data-link="${l.id}"><title>${esc(PLACE_BY_ID[l.a].name)} to ${esc(PLACE_BY_ID[l.b].name)}${l.kind === 'sea' ? ' (sea lane)' : l.kind === 'river' ? ' (river route)' : ''}</title></path>`);
+    if (target) out.push(`<path class="link-hit" d="${d}" data-link="${l.id}"/>`);
+  }
+
+  // Places and their build spots.
+  for (const p of PLACES) {
+    const c = project(p);
+    const region = REGIONS.find((r) => r.id === p.region);
+    const n = p.spots.length;
+    const size = 17;
+    const gap = 2;
+    const w = n * size + (n - 1) * gap;
+    const below = !ABOVE.has(p.id);
+    const left = 0;
+    const sx = c.x - w / 2 + left * (w / 2 + 12);
+    const sy = below ? c.y + 9 : c.y - 9 - size;
+    const dim = opts.region && p.region !== opts.region ? ' dim' : '';
+    out.push(`<g class="place${p.capital ? ' capital' : ''}${dim}" data-place="${p.id}"${zAttr(p.region)}>`);
+    if (p.capital) {
+      out.push(`<rect class="cap-mark" x="${c.x - 8}" y="${c.y - 8}" width="16" height="16" rx="3" fill="${region.colour}" transform="rotate(45 ${c.x} ${c.y})"/>`);
+    } else {
+      out.push(`<circle class="town" cx="${c.x}" cy="${c.y}" r="5.5" fill="${region.colour}"/>`);
+    }
+    p.spots.forEach((sid, i) => {
+      const s = SPOTS[sid];
+      const x = sx + i * (size + gap);
+      const b = state?.spots?.[sid] ?? null;
+      const target = targets.spots?.has(sid) ? ' target' + (opts.selected === `s${sid}` ? ' selected' : '') : '';
+      if (b) {
+        out.push(`<g class="spot built${target}" data-spot="${sid}"><rect x="${x}" y="${sy}" width="${size}" height="${size}" rx="2" fill="${PLAYER_COLOURS[b.owner]}"/><text x="${x + size / 2}" y="${sy + size / 2 + 4}" class="lvl"${b.owner === 3 ? ' style="fill:#212121"' : ''}>${b.level}</text><rect x="${x + size - 7}" y="${sy - 3}" width="9" height="9" rx="2" fill="${GOOD_COLOURS[b.type]}" stroke="#fff" stroke-width="0.8"/>${iconSvg(b.type, x + size - 6, sy - 2, 7)}<title>${esc(p.name)}: level ${b.level} ${BUILDING_NAMES[b.type].toLowerCase()}</title></g>`);
+      } else {
+        const t = s.types.split('');
+        const w2 = size / t.length;
+        const parts = t.map((g, j) => `<rect x="${x + j * w2}" y="${sy}" width="${w2}" height="${size}" fill="${GOOD_COLOURS[g]}"/>${t.length === 1 ? iconSvg(g, x + 1.5, sy + 1.5, size - 3) : iconSvg(g, x + j * w2 - 0.5, sy + size / 2 - (w2 + 1) / 2, w2 + 1)}`).join('');
+        out.push(`<g class="spot empty${target}" data-spot="${sid}"><clipPath id="c${sid}"><rect x="${x}" y="${sy}" width="${size}" height="${size}" rx="2"/></clipPath><g clip-path="url(#c${sid})">${parts}</g><rect class="spot-edge" x="${x}" y="${sy}" width="${size}" height="${size}" rx="2"/><title>${esc(p.name)}: build spot for ${t.map((g) => BUILDING_NAMES[g].toLowerCase()).join(' or ')}</title></g>`);
+      }
+    });
+    const ly = below ? c.y + 9 + size + 11 : c.y - 9 - size - 4;
+    const lx = c.x + left * (w / 2 + 12);
+    out.push(`<text class="place-name${p.capital ? ' cap' : ''}" x="${lx}" y="${ly}">${esc(p.name)}</text>`);
+    out.push(`<title>${esc(p.name)}${p.capital ? ' (capital and market)' : ''}: ${esc(p.note)}</title>`);
+    out.push(`</g>`);
+  }
+  out.push('</svg>');
+  return out.join('');
+}
