@@ -39,10 +39,6 @@
 .wdisc { width: 104px; height: auto; flex: none; }
 
 /* ---- map ---- */
-.island { fill: var(--sand); stroke: var(--m-ink); stroke-opacity: .6; stroke-width: 1.4; }
-.coast { fill: none; stroke: var(--m-ink); stroke-opacity: .7; stroke-width: 1.4; }
-.shore-line, .water-line { fill: none; stroke-linejoin: round; } .water-line { stroke: var(--sea); } .shore-line { stroke: #6fadb1; }
-:root .sea:not(.link) { stroke: none; }
 :root .map-wrap { border: 0; border-radius: 4px; padding: 26px 0 0; background: var(--band) 0 0 / auto 26px repeat-x, var(--sand); box-shadow: 0 3px 14px #0005; }
 :root .map-wrap .zoom-hint { top: 34px; } :root .map-wrap .zoom-out { top: 36px; }
 :root .map-wrap .caption { margin: 0; padding: 8px 12px 12px; color: var(--map-muted); }
@@ -130,3 +126,9 @@
 .pchip { box-shadow: 0 0 0 1px light-dark(#0005, #ffffff73); }
 @media (max-width: 600px) { .overlay { padding: 8px; } .dialog { padding-inline: 12px; max-height: 100%; overflow: auto; } .results { font-size: 12px; } .results th, .results td { padding: 6px 2px; } .dialog .crown h2 { font-size: 24px; } }
 :root [style*='--pc:#fafafa'] td.skipped { background: repeating-linear-gradient(135deg, #d9d3bd 0 5px, #fff 5px 10px); border-color: #8b8468; }
+/* The map: painted terrain under region colours, rivers and roads. */
+:root .land { fill: transparent; pointer-events: all; }
+.river-bank { fill: none; stroke: #2c6f7a; stroke-width: 5.6; stroke-linecap: round; opacity: .75; }
+:root .river:not(.link) { stroke: #86c3c8; stroke-width: 3.6; }
+:root .region-area { opacity: .2; }
+:root .place-name, :root .region-label { stroke: #f3e6c2; }

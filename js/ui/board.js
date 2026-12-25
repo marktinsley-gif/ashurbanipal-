@@ -10,14 +10,16 @@ export const PLAYER_NAMES_COLOUR = ['Blue', 'Red', 'Black', 'White'];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-// Seas, lakes and rivers, in board coordinates. Schematic, for orientation only.
-const MED = [[0, 0], [440, 0], [430, 70], [380, 160], [320, 205], [292, 270], [278, 340], [268, 410], [288, 480], [300, 545], [282, 548], [250, 478], [215, 450], [140, 445], [0, 440]];
-const CYPRUS = [[130, 235], [205, 215], [232, 235], [180, 262], [130, 258]];
-const GULF = [[770, 770], [800, 742], [860, 745], [930, 735], [990, 730], [1060, 750], [1100, 770]];
-const REDSEA = [[262, 590], [300, 640], [318, 770], [282, 770], [258, 660]];
-const CASPIAN = [[1010, 0], [1100, 0], [1100, 330], [1060, 300], [1030, 220], [1005, 120]];
-const VAN = [[690, 120], [735, 110], [748, 140], [715, 165], [685, 150]];
-const URMIA = [[845, 150], [870, 140], [878, 185], [858, 200], [842, 180]];
+// The painted ground: seas, lakes, mountains and deserts as one shaded relief picture in
+// board coordinates (made by terrain.py in the project's art files). It is a CSS background, so that redrawing
+// the board on every change does not reload it.
+const TERRAIN = 'img/ground.webp';
+if (typeof Image !== 'undefined') new Image().src = TERRAIN;
+/** Background styles that show the part of the picture inside a view box. */
+function terrainStyle([x, y, w, h]) {
+  const at = (start, part, whole) => (whole - part < 1 ? 0 : (start / (whole - part)) * 100).toFixed(3);
+  return `background:url(${TERRAIN}) ${at(x, w, BOARD.w)}% ${at(y, h, BOARD.h)}% / ${((BOARD.w / w) * 100).toFixed(3)}% ${((BOARD.h / h) * 100).toFixed(3)}% no-repeat`;
+}
 // Rivers run through their river towns, so each river route is drawn as the
 // stretch of river between its two towns (Mark, 2026-12-25: river and route are one line).
 // Entries are town ids or [x, y] points.
@@ -25,8 +27,8 @@ const RIVERS = [
   [[150, 770], 'thebes', [120, 700], 'herakleopolis', [95, 645], 'memphis', [100, 540], 'sais', [40, 445]], // Nile
   ['memphis', 'bubastis', 'tanis', [195, 448]], // Nile, eastern branch
   ['bubastis', 'pelusium'], // Nile, Pelusiac branch
-  [[470, 0], [500, 120], 'carchemish', [540, 290], [590, 400], 'sippar', 'babylon', [690, 620], 'uruk', [790, 690], 'ur', [835, 745]], // Euphrates
-  [[600, 140], [690, 200], [760, 240], 'nineveh', 'kalhu', 'assur', 'durkurigalzu', [760, 500], [800, 600], [850, 742]], // Tigris
+  [[470, 0], [500, 120], 'carchemish', [540, 290], [590, 400], 'sippar', 'babylon', [690, 620], 'uruk', [790, 690], 'ur', [832, 734]], // Euphrates
+  [[600, 140], [690, 200], [760, 240], 'nineveh', 'kalhu', 'assur', 'durkurigalzu', [760, 500], [800, 600], [846, 731]], // Tigris
   [[1040, 470], 'susa', 'duruntash', [880, 690], 'ur'], // Karun and Dez, to the marshes by Ur
 ];
 /** Smooth curve through every point (Catmull-Rom as cubic Béziers): the whole river, and each stretch between towns. */
@@ -64,7 +66,6 @@ const RIVER_PATHS = (() => {
   return { full, stretch };
 })();
 
-const xy = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join('');
 const curve = (pts) => {
   let d = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 1; i < pts.length - 1; i++) d += `Q${pts[i][0]},${pts[i][1]} ${(pts[i][0] + pts[i + 1][0]) / 2},${(pts[i][1] + pts[i + 1][1]) / 2}`;
@@ -116,20 +117,12 @@ export function renderBoard(state, opts = {}) {
   const vb = opts.zoom ? zoomBox(opts.zoom) : [0, 0, BOARD.w, BOARD.h];
   const zoomable = !opts.zoom && opts.zoomable !== false;
   const zAttr = (id) => (zoomable ? ` data-zoom="${id}"` : '');
-  out.push(`<svg class="board${opts.zoom ? ' zoomed' : ''}" viewBox="${vb.map((n) => n.toFixed(0)).join(' ')}" role="img" aria-label="Map of the Near East around 650 BC${opts.zoom ? `, zoomed into ${esc(REGIONS.find((r) => r.id === opts.zoom)?.name ?? '')}` : ''}">`);
+  out.push(`<svg class="board${opts.zoom ? ' zoomed' : ''}" viewBox="${vb.map((n) => n.toFixed(0)).join(' ')}" style="${terrainStyle(vb.map((n) => Math.round(n)))}" role="img" aria-label="Map of the Near East around 650 BC${opts.zoom ? `, zoomed into ${esc(REGIONS.find((r) => r.id === opts.zoom)?.name ?? '')}` : ''}">`);
   out.push(`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern></defs>`);
   // When zoomed in, clicking open land outside the regions zooms back out (Mark, 2026-12-23).
   out.push(`<rect class="land${opts.zoom ? ' unzoom' : ''}" x="0" y="0" width="${BOARD.w}" height="${BOARD.h}"${opts.zoom ? ' data-unzoom="1"' : ''}/>`);
-  // Water is edged with two fine lines inside the shore, as on an engraved map.
-  [MED, GULF, REDSEA, CASPIAN, CYPRUS, VAN, URMIA].forEach((poly, i) => {
-    const d = `${xy(poly)}Z`;
-    if (poly === CYPRUS) {
-      out.push(`<path class="island" d="${d}"/>`);
-      return;
-    }
-    const lines = [[15, 'shore'], [13, 'water'], [8, 'shore'], [6, 'water']].map(([w, c]) => `<path class="${c}-line" d="${d}" stroke-width="${w}"/>`).join('');
-    out.push(`<clipPath id="water${i}"><path d="${d}"/></clipPath><path class="sea" d="${d}"/><g clip-path="url(#water${i})">${lines}</g><path class="coast" d="${d}"/>`);
-  });
+  // Each river is a dark bank with lighter water on top. Land, sea and lakes are painted in TERRAIN.
+  for (const d of RIVER_PATHS.full) out.push(`<path class="river-bank" d="${d}"/>`);
   for (const d of RIVER_PATHS.full) out.push(`<path class="river" d="${d}"/>`);
 
   // Region areas: a shaded, padded outline round each region's towns, with
