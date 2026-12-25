@@ -541,10 +541,10 @@ function renderGame() {
   <main class="game">
     <div class="main-col">
       <section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected: sel, region, zoom: app.zoom })}${app.zoom ? `<button class="zoom-out" id="zoom-out">← Full map</button><p class="zoom-hint">Or tap open land to zoom out</p>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>
+      ${renderTurnPanel(s)}
       ${renderBoardPanel(s)}
     </div>
     <aside class="side">
-      ${renderTurnPanel(s)}
       ${renderPlayers(s)}
       ${renderMarket(s)}
       ${renderSchedule(s)}

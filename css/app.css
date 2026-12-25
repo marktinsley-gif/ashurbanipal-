@@ -114,7 +114,11 @@ fieldset { border: 1px solid var(--line); border-radius: 10px; display: grid; ga
 .side > section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .side h2 { margin: 0 0 8px; font-size: 20px; }
 .side h2 small { color: var(--muted); font-family: 'Alegreya Sans', sans-serif; font-size: 14px; }
-.turn { border: 2px solid var(--gold) !important; }
+/* The dice and their actions sit between the map and the player board. */
+.turn { min-width: 0; background: var(--panel); border: 2px solid var(--gold); border-radius: 12px; padding: 12px 14px; }
+.turn h2 { margin: 0 0 8px; font-size: 20px; }
+.turn h2 small { color: var(--muted); font-family: 'Alegreya Sans', sans-serif; font-size: 14px; }
+.turn .opts, .turn .techs { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
 .hint { margin: 8px 0; }
 .dice { display: flex; flex-wrap: wrap; gap: 14px 8px; padding: 12px 10px 6px 0; }
 .die { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 5px 6px; width: 92px; border-radius: 10px; background: light-dark(#faf6ec, #222e4f); }
@@ -188,7 +192,7 @@ fieldset { border: 1px solid var(--line); border-radius: 10px; display: grid; ga
 .results tbody th { text-align: left; }
 
 /* Player board */
-.main-col { display: grid; gap: 14px; }
+.main-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .pboard th .job { display: block; font-size: 11px; font-weight: 400; color: var(--muted); max-width: 130px; line-height: 1.2; margin-top: 2px; }
 .pboard td .perk { display: block; font-size: 10px; font-weight: 700; color: var(--accent); }
 .pboard { background: var(--panel); border: 1px solid var(--line); border-top: 5px solid var(--pc); border-radius: 12px; padding: 12px 14px; }
