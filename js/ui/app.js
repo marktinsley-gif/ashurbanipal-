@@ -13,7 +13,7 @@ import { GuestTable, HostTable, OnlineError, getRoom } from '../net/table.js';
 import { normalizeCode } from '../net/wire.js';
 import { RULES_HTML, SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
-import { LOOKS, applyLook, cuneiformNumber, discArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
+import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 
 const KEY = 'assyria-playtest/v2';
 const SHORT = { G: 'Farm', T: 'Weaving', I: 'Forge', H: 'Stables', C: 'Lumber', P: 'Copper', connect: 'Connect', produce: 'Produce' };
@@ -43,7 +43,6 @@ const saved = load();
 const app = {
   screen: 'home', // home | lobby | game
   tab: 'play',
-  look: LOOKS.some((l) => l.id === saved.look) ? saved.look : 'relief', // which artwork the page wears; see art.js
   name: saved.name ?? 'Player 1',
   levels: saved.levels ?? ['normal', 'normal', 'normal'],
   speed: saved.speed ?? 'normal',
@@ -103,11 +102,9 @@ function seatLabel(s, i) {
 const coin = (n) => `<span class="silver">${n}</span>`;
 const goodChip = (g) => iconChip(g, GOOD_COLOURS[g], GOOD_NAMES[g]);
 const actionIcon = (k) => (GOOD_COLOURS[k] ? goodChip(k) : iconChip(k, '#5d4a36', { connect: 'Connect', produce: 'Produce', income: 'Take silver', develop: 'Develop' }[k]));
-const themed = () => app.look !== 'plain';
-/** A ruler's portrait in a medallion rimmed with their region's colour, or nothing in the plain look. */
-const portrait = (home, cls) => (themed() && home ? `<span class="${cls}">${rulerArt(home, REGION_BY_ID[home].colour, esc(RULER_BY_HOME[home].name))}</span>` : '');
-const lookBar = () => `<nav class="lookbar" aria-label="Compare looks"><span>Compare looks:</span>${LOOKS.map((l) => `<button data-look-pick="${l.id}" aria-pressed="${app.look === l.id}" title="${esc(l.text)}">${esc(l.name)}</button>`).join('')}</nav>`;
-const brand = () => `<b class="brand">Ashurbanipal’s world</b>${themed() ? nameArt() : ''}`;
+/** A ruler's portrait in a medallion rimmed with their region's colour. */
+const portrait = (home, cls) => (home ? `<span class="${cls}">${rulerArt(home, REGION_BY_ID[home].colour, esc(RULER_BY_HOME[home].name))}</span>` : '');
+const brand = () => `<b class="brand">Ashurbanipal’s world</b>${nameArt()}`;
 const pchip = (i) => `<i class="pchip" style="background:${PLAYER_COLOURS[i]}"></i>`;
 
 // ------------------------------------------------------------------ home
@@ -152,9 +149,9 @@ function renderHome() {
     body = `<div class="rules">${RULES_HTML}</div>`;
   }
   return `
-  ${themed() ? `<header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>` : '<header class="top"><h1>Ashurbanipal’s world <small>playtest</small></h1><p>Trade, build and connect across six kingdoms, 650 BC.</p></header>'}
+  <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>
   <main class="home">
-    <section class="map-wrap">${renderBoard(null, { art: themed(), zoom: app.zoom })}${app.zoom ? `<button class="zoom-out" id="zoom-out">← Full map</button><p class="zoom-hint">Or tap open land to zoom out</p>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">46 real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Diamonds are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
+    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<button class="zoom-out" id="zoom-out">← Full map</button><p class="zoom-hint">Or tap open land to zoom out</p>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">46 real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Diamonds are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
     <section class="panel">
       <nav class="tabs" role="tablist">${tabs.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`).join('')}</nav>
       ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
@@ -446,7 +443,7 @@ function renderBoardPanel(s) {
   const st = s.settings;
   const tabs = s.players.map((q, i) => `<button class="${i === who ? 'on' : ''}" data-board="${i}">${pchip(i)}${esc(i === me() ? `${q.name} (you)` : q.name)}</button>`).join('');
   const levels = Array.from({ length: LEVELS }, (_, i) => i + 1);
-  const head = GOODS.map((g) => `<th>${themed() ? sceneArt(g) : ''}${goodChip(g)} ${esc(BUILDING_NAMES[g])}<small>${p.board[g]} of ${LEVELS}${p.skipped?.[g]?.length ? ` (${p.skipped[g].length} skipped)` : ''}</small><span class="job">${esc(jobText(st, g))}</span></th>`).join('');
+  const head = GOODS.map((g) => `<th>${sceneArt(g)}${goodChip(g)} ${esc(BUILDING_NAMES[g])}<small>${p.board[g]} of ${LEVELS}${p.skipped?.[g]?.length ? ` (${p.skipped[g].length} skipped)` : ''}</small><span class="job">${esc(jobText(st, g))}</span></th>`).join('');
   const rows = levels.map((lvl) => {
     const cells = GOODS.map((g) => {
       const skipped = (p.skipped?.[g] ?? []).includes(lvl);
@@ -465,7 +462,7 @@ function renderBoardPanel(s) {
         <span class="g">makes ${out} · ${pts} pt${pts === 1 ? '' : 's'}</span>${perks.length ? `<span class="perk">${perks.join(' · ')}</span>` : ''}</td>`;
     }).join('');
     const done = p.rowsDone ? p.rowsDone.includes(lvl) : p.rows >= lvl;
-    return `<tr><th class="lv">${themed() ? cuneiformNumber(lvl) : ''}${lvl}</th>${cells}<td class="rowmark${done ? ' done' : ''}" title="Build level ${lvl} of all six buildings to take a technology tile">${done ? '✓ tile' : 'Tile'}</td></tr>`;
+    return `<tr><th class="lv">${cuneiformNumber(lvl)}${lvl}</th>${cells}<td class="rowmark${done ? ' done' : ''}" title="Build level ${lvl} of all six buildings to take a technology tile">${done ? '✓ tile' : 'Tile'}</td></tr>`;
   }).join('');
   return `<section class="pboard" style="--pc:${PLAYER_COLOURS[who]};--pt:${who === 3 ? '#212121' : '#fff'}">
     <div class="pb-head">${portrait(p.home, 'portrait')}<h2>Player board</h2><div class="ptabs">${tabs}</div><span class="pb-sum">${coin(p.silver)} silver · ${p.points} pts · ${p.rows} row${p.rows === 1 ? '' : 's'} complete</span></div>
@@ -483,7 +480,7 @@ function renderMarket(s) {
 }
 
 function renderSchedule(s) {
-  return `<section class="schedule"><h2>Era scoring${themed() ? discArt() : ''}</h2><ol>${s.schedule
+  return `<section class="schedule"><h2>Era scoring${discArt()}</h2><ol>${s.schedule
     .map((e, i) => {
       const now = i === s.era && s.phase !== 'over';
       const cur = now
@@ -527,7 +524,7 @@ function renderStatus() {
 }
 
 function renderMap(s, { targets = { spots: new Set(), links: new Set() }, selected = null, region = null } = {}) {
-  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { art: themed(), targets, selected, region, zoom: app.zoom })}${app.zoom ? `<button class="zoom-out" id="zoom-out">← Full map</button><p class="zoom-hint">Or tap open land to zoom out</p>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>`;
+  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom })}${app.zoom ? `<button class="zoom-out" id="zoom-out">← Full map</button><p class="zoom-hint">Or tap open land to zoom out</p>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>`;
 }
 
 function renderDraft(s) {
@@ -544,7 +541,7 @@ function renderDraft(s) {
   const cards = RULERS.map((r) => {
     const by = owner(r.home);
     const open = mine && p.type === 'ruler' && by < 0;
-    return `<button class="tech${by >= 0 ? ' taken' : ''}${themed() ? ' with-art' : ''}" ${open ? `data-ruler="${r.home}"` : 'disabled'}>${portrait(r.home, 'face-art')}<b><i class="rsw" style="background:${REGION_BY_ID[r.home].colour}"></i> ${esc(r.name)} of ${esc(REGION_BY_ID[r.home].name)}</b><span><i>${esc(r.title)}.</i> ${esc(r.text)}</span>${by >= 0 ? `<small>${pchip(by)} ${esc(s.players[by].name)}</small>` : ''}</button>`;
+    return `<button class="tech${by >= 0 ? ' taken' : ''} with-art" ${open ? `data-ruler="${r.home}"` : 'disabled'}>${portrait(r.home, 'face-art')}<b><i class="rsw" style="background:${REGION_BY_ID[r.home].colour}"></i> ${esc(r.name)} of ${esc(REGION_BY_ID[r.home].name)}</b><span><i>${esc(r.title)}.</i> ${esc(r.text)}</span>${by >= 0 ? `<small>${pchip(by)} ${esc(s.players[by].name)}</small>` : ''}</button>`;
   }).join('');
   return `
   <header class="bar">
@@ -616,7 +613,6 @@ function render() {
   if (app.screen === 'home') root.innerHTML = renderHome();
   else if (app.screen === 'lobby') root.innerHTML = renderLobby();
   else root.innerHTML = renderGame();
-  root.insertAdjacentHTML('afterbegin', lookBar());
   const side2 = document.querySelector('.side');
   if (side2) side2.scrollTop = scroll;
   if (starting) window.scrollTo(0, 0);
@@ -727,13 +723,6 @@ document.addEventListener('change', (e) => {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('button, [data-spot], [data-link], [data-zoom], [data-unzoom]');
   if (!el) return;
-  if (el.dataset.lookPick) {
-    app.look = el.dataset.lookPick;
-    store({ look: app.look });
-    applyLook(app.look);
-    render();
-    return;
-  }
   const s = viewState();
   const d = el.dataset;
   if (el.id === 'zoom-out' || d.unzoom) {
@@ -925,5 +914,5 @@ document.addEventListener('keydown', (e) => {
 // For automated tests only: open the page with #debug to reach the app state.
 if (location.hash === '#debug') window.__debug = { app, render };
 
-applyLook(app.look);
+installArt();
 render();

@@ -1,13 +1,6 @@
-// Artwork for the themed looks, drawn as SVG after Assyrian originals: palace
-// reliefs, glazed brick panels and clay tablets. One set of drawings serves
-// every look; each look supplies the colours through CSS variables (css/looks.css).
-
-export const LOOKS = [
-  { id: 'relief', name: 'Palace relief', text: 'Carved gypsum walls' },
-  { id: 'brick', name: 'Glazed brick', text: 'Blue, yellow and white glaze' },
-  { id: 'tablet', name: 'Clay tablet', text: 'The royal library' },
-  { id: 'plain', name: 'Today’s look', text: 'For comparison' },
-];
+// The game's artwork, drawn as SVG after the glazed brick panels and
+// carved reliefs of the Assyrian palaces. Colours come from the CSS variables in css/brick.css, by day
+// and by night.
 
 const f1 = (n) => Number(n.toFixed(1));
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -136,59 +129,23 @@ export const discArt = () => use('disc', 'wdisc', '0 0 120 64');
 // Cuneiform, SIL Open Font License 1.1.
 export const nameArt = () => `<svg class="cuneiform-name" viewBox="0 -800 4794 1040" role="img" aria-label="Ashurbanipal’s name in cuneiform"><path d="M100 -204Q112 -261 112 -315Q112 -369 100 -420Q184 -397 303 -375Q422 -353 582 -339Q742 -325 947 -325V-299Q742 -299 582 -285Q422 -271 303 -249Q184 -227 100 -204ZM1714 133 1709 112Q1700 -24 1692 -127Q1685 -230 1677 -309Q1588 -308 1521 -300Q1454 -291 1401 -276Q1348 -262 1302 -244Q1255 -227 1207 -207Q1212 -233 1214 -262Q1217 -291 1217 -322Q1217 -351 1214 -382Q1212 -412 1207 -442Q1247 -425 1291 -408Q1335 -390 1388 -376Q1442 -361 1512 -352Q1582 -342 1674 -340Q1665 -429 1655 -495Q1645 -561 1632 -618Q1619 -675 1602 -736Q1653 -724 1707 -724Q1761 -724 1818 -736Q1801 -675 1788 -605Q1775 -535 1765 -443Q1755 -351 1748 -224Q1740 -98 1735 78Q1780 19 1824 -39Q1868 -97 1909 -155Q1906 -200 1900 -256Q1893 -311 1885 -367Q1877 -423 1868 -472Q1859 -520 1851 -553Q1843 -586 1837 -593Q1857 -589 1878 -587Q1898 -585 1920 -585Q1942 -585 1964 -587Q1987 -589 2012 -593Q2005 -585 1996 -545Q1986 -505 1976 -446Q1965 -387 1956 -322Q1948 -258 1942 -201Q2010 -297 2066 -384Q2122 -472 2159 -543H2156Q2139 -622 2118 -668Q2098 -713 2080 -735Q2100 -731 2120 -729Q2141 -727 2163 -727Q2185 -727 2208 -729Q2230 -731 2255 -735Q2238 -716 2218 -674Q2199 -633 2182 -563Q2229 -514 2276 -474Q2322 -435 2374 -404Q2312 -370 2232 -314Q2153 -259 2064 -188Q1976 -117 1886 -36Q1797 46 1714 133ZM2704 174Q2697 115 2680 64Q2663 13 2634 -30Q2666 -32 2706 -38Q2745 -43 2791 -52Q2787 -122 2781 -194Q2775 -266 2768 -330Q2760 -395 2752 -443Q2744 -491 2735 -514Q2758 -510 2780 -508Q2802 -506 2822 -506Q2843 -506 2864 -508Q2884 -510 2905 -514Q2894 -487 2885 -439Q2876 -391 2869 -330Q2862 -268 2856 -200Q2849 -131 2844 -63Q2957 -87 3098 -124Q3240 -160 3402 -206Q3564 -251 3738 -299Q3560 -347 3393 -392Q3226 -437 3081 -474Q2936 -511 2822 -534Q2708 -558 2634 -563Q2663 -607 2680 -658Q2697 -709 2704 -767Q2747 -738 2833 -698Q2919 -657 3035 -610Q3151 -562 3286 -510Q3422 -457 3565 -403Q3708 -349 3847 -297L3845 -296H3847Q3708 -244 3564 -190Q3420 -136 3284 -84Q3148 -31 3032 17Q2915 65 2831 105L2825 173H2803L2800 120Q2770 135 2746 148Q2721 162 2704 174ZM4520 112Q4511 22 4501 -48Q4491 -118 4480 -176Q4468 -233 4453 -283Q4438 -333 4417 -383Q4441 -379 4465 -376Q4489 -373 4514 -373Q4491 -511 4466 -598Q4441 -686 4418 -736Q4447 -732 4476 -730Q4504 -727 4534 -727Q4559 -727 4584 -729Q4609 -731 4634 -736Q4615 -688 4586 -596Q4556 -504 4541 -373Q4563 -374 4586 -376Q4608 -379 4633 -383Q4599 -300 4576 -180Q4554 -61 4546 112ZM4202 112Q4202 -93 4188 -253Q4174 -413 4152 -533Q4130 -653 4107 -736Q4158 -724 4212 -724Q4266 -724 4323 -736Q4300 -653 4278 -534Q4256 -414 4242 -254Q4228 -94 4228 112Z"/></svg>`;
 
-// ------------------------------------------------------------------ map decoration
-
-const ship = (x, y, s, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})"><path class="m-fill" d="M-30 0Q-36 -10 -32 -22L-27 -20Q-28 -8 -20 -6H20Q30 -8 31 -24L38 -27L36 -18Q36 4 22 9H-20Q-28 8 -30 0Z"/><path class="m-line" d="M0 -6V-40M-20 -34H20M-20 -34Q-14 -22 -18 -12H18Q14 -22 20 -34M0 -40L-28 -20M0 -40L30 -22"/><path class="m-line" d="${range(6).map((i) => `M${-17 + i * 7} 2L${-22 + i * 7} 15`).join('')}"/></g>`;
-const fish = (x, y, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path class="m-fill" d="M-12 0Q-2 -8 10 0Q-2 8 -12 0Z"/><path class="m-fill" d="M-10 0L-17 -5V5Z"/><path class="m-line" d="M2 -4Q0 0 2 4"/></g>`;
-const mount = (x, y, w, h) => { const d = `M${x} ${y}Q${x + w * 0.2} ${y - h} ${x + w * 0.38} ${y - h * 0.9}Q${x + w * 0.5} ${y - h * 0.5} ${x + w * 0.6} ${y - h * 0.7}Q${x + w * 0.85} ${y - h * 0.7} ${x + w} ${y}Z`; return `<path class="m-hill" d="${d}"/><path class="m-scales" d="${d}"/>`; };
-const mpalm = (x, y, h) => `<g transform="translate(${x} ${y})"><path class="m-line" d="M0 0V${-h}"/>${[-105, -62, -20, 20, 62, 105].map((a) => `<path class="m-fill" d="M0 0Q-3 -7 0 -14Q3 -7 0 0Z" transform="translate(0 ${-h}) rotate(${a})"/>`).join('')}</g>`;
-const mcedar = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="m-fill" d="M-1 0V-4H-11Q-3 -8 -1 -12H-8Q-2 -16 0 -24Q2 -16 8 -12H1Q3 -8 11 -4H1V0Z"/></g>`;
-const pyramid = (x, y, w, h) => `<path class="m-fill" d="M${x} ${y}L${x + w * 0.55} ${y - h}L${x + w} ${y}Z"/><path class="m-line" d="M${x + w * 0.55} ${y - h}L${x + w * 0.7} ${y}"/>`;
-const camel = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="m-fill" d="M-20 0L-18 -16Q-22 -24 -14 -27Q-8 -30 -4 -38Q0 -42 4 -36Q8 -29 15 -28Q22 -28 24 -38Q24 -45 30 -46L38 -43L37 -40L31 -39Q31 -24 19 -18L18 0H15L13 -16H-10L-11 0H-14L-15 -14L-17 0Z"/></g>`;
-const ziggurat = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="m-fill" d="M-34 0V-10H-26V-19H-18V-28H-10V-37H10V-28H18V-19H26V-10H34V0Z"/><path class="m-line" d="M-26 -10H26M-18 -19H18M-10 -28H10M-4 0V-37M4 0V-37"/></g>`;
-export const MAP_ART = `<g class="map-art" aria-hidden="true">
-  ${ship(120, 120, 1.15)}${ship(88, 372, 0.85, true)}${ship(318, 100, 0.7)}
-  ${[[210, 60, 1, 10], [60, 215, 1.2, -8], [250, 300, 1, 20], [150, 330, 0.9, -12], [30, 40, 1, 0], [1062, 60, 1.1, 80], [1050, 180, 1, 95], [296, 706, 0.8, 80], [930, 756, 0.9, 0]].map((a) => fish(...a)).join('')}
-  ${mount(545, 62, 120, 40)}${mount(640, 56, 90, 32)}${mount(850, 52, 110, 38)}
-  ${mount(930, 262, 90, 38)}${mount(965, 300, 100, 40)}${mount(960, 372, 110, 42)}${mount(1010, 418, 85, 34)}
-  ${mcedar(452, 262, 1)}${mcedar(470, 268, 0.85)}${mcedar(436, 270, 0.8)}
-  ${camel(410, 655, 0.9)}${camel(365, 690, 0.7)}${mpalm(335, 725, 26)}${mpalm(350, 728, 20)}
-  ${pyramid(206, 690, 38, 30)}${pyramid(186, 694, 26, 19)}
-  ${ziggurat(590, 742, 0.8)}${mpalm(640, 748, 26)}${mpalm(655, 750, 20)}
-  </g>`;
-export const MAP_DEFS = `<pattern id="map-waves" width="28" height="16" patternUnits="userSpaceOnUse"><path class="wave" d="M0 5q3.5 -4 7 0t7 0t7 0t7 0M-7 13q3.5 -4 7 0t7 0t7 0t7 0t7 0"/></pattern><pattern id="map-scales" width="12" height="12" patternUnits="userSpaceOnUse"><path class="scale" d="M0 6Q0 0 6 0Q12 0 12 6M-6 12Q-6 6 0 6Q6 6 6 12M6 12Q6 6 12 6Q18 6 18 12"/></pattern>`;
-
 // ------------------------------------------------------------------ borders
 
-const BANDS = {
-  relief: { ground: '#cfc5b2', line: '#8d8069', a: '#f4eee0', b: '#8d8069' },
-  brick: { ground: '#0d4a55', line: '#e9b93c', a: '#fbf4df', b: '#e9b93c' },
-  tablet: { ground: '#b98557', line: '#6d4223', a: '#6d4223', b: '#6d4223' },
-};
 const uri = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}")`;
-function borderBand(look) {
-  const c = BANDS[look];
-  if (look === 'tablet') {
-    // A ruled line of writing. Decorative wedges only: it is not a real text.
-    const at = [[10, 6, 0], [20, 6, 0], [34, 13, -90], [34, 19, -90], [60, 6, 0], [72, 11, -45], [88, 6, 0], [97, 6, 0], [106, 6, 0], [120, 16, -90], [146, 6, 0], [158, 9, -45], [158, 17, -45], [178, 6, 0], [190, 12, -90], [190, 18, -90], [216, 6, 0], [225, 6, 0]];
-    return uri(240, 26, `<path d="M0 1H240M0 25H240" stroke="${c.line}" stroke-opacity=".55"/><g fill="${c.a}" fill-opacity=".72">${at.map(([x, y, r]) => wedge(x, y, 9, r)).join('')}</g>`);
-  }
-  return uri(52, 26, `<rect width="52" height="26" fill="${c.ground}"/><path d="M0 1.5H52M0 24.5H52" stroke="${c.line}" stroke-width="2"/>${rosette(13, 13, 9.5, c.a, c.b)}<path d="M39 5L47 13L39 21L31 13Z" fill="${c.b}"/><path d="M39 9L43 13L39 17L35 13Z" fill="${c.a}"/>`);
-}
-/** Stepped battlements, to stand on top of a panel or bar. */
+/** Rosettes and lozenges between two fillets, for the top edge of a panel. */
+const borderBand = (ground, line, petal) => uri(52, 26, `<rect width="52" height="26" fill="${ground}"/><path d="M0 1.5H52M0 24.5H52" stroke="${line}" stroke-width="2"/><path d="M0 3.5H52" stroke="${petal}" stroke-opacity=".5"/><g transform="translate(.7 1)" opacity=".45">${rosette(13, 13, 9.5, line, line)}</g>${rosette(13, 13, 9.5, petal, line)}<path d="M39 5L47 13L39 21L31 13Z" fill="${line}"/><path d="M39 9L43 13L39 17L35 13Z" fill="${petal}"/>`);
+/** Stepped battlements, for the edge of the title bar. */
 const merlons = (colour) => uri(36, 14, `<path d="M0 14V12H5V8H10V4H14V0H22V4H26V8H31V12H36V14Z" fill="${colour}"/>`);
+/** Courses of glazed brick, for the page behind the panels. */
+const bricks = (joint, glint) => uri(96, 48, `<g fill="none"><path d="M0 .5H96M0 24.5H96M.5 0V24M48.5 24V48" stroke="${joint}"/><path d="M2 1.5H95M0 25.5H47M50 25.5H96" stroke="${glint}"/></g>`);
 
-const MERLON = { relief: '#3b3a45', brick: '#e9b93c', tablet: '#8a5832' };
-
-/** Switch the page to a look. 'plain' removes the artwork. */
-export function applyLook(look) {
-  const root = document.documentElement;
-  if (!document.getElementById('art-sheet')) document.body.insertAdjacentHTML('afterbegin', sheet());
-  if (look === 'plain') {
-    delete root.dataset.look;
-    return;
-  }
-  root.dataset.look = look;
-  root.style.setProperty('--band', borderBand(look));
-  root.style.setProperty('--merlons', merlons(MERLON[look]));
+/** Put the shared drawings and patterns on the page. Call once, before the first render. */
+export function installArt() {
+  document.body.insertAdjacentHTML('afterbegin', sheet());
+  const set = (name, value) => document.documentElement.style.setProperty(name, value);
+  set('--band-day', borderBand('#0d4a55', '#e9b93c', '#fbf4df'));
+  set('--band-night', borderBand('#082830', '#c99a2e', '#e9dfc2'));
+  set('--bricks-day', bricks('#08303a', '#0f434e'));
+  set('--bricks-night', bricks('#04171c', '#0b2a32'));
+  set('--merlons', merlons('#e9b93c'));
 }
