@@ -75,7 +75,17 @@ const curve = (pts) => {
 // The width each name is set to, so it fits its plate in any font.
 const REGION_NAME_WIDTH = { AS: 86, BA: 121, EG: 71, EL: 59, PH: 120, UR: 82 };
 // Each region's die and name, on open land clear of towns, roads, rivers and the sea.
-const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [138, 685], EL: [993, 460], PH: [408, 505], UR: [660, 34] };
+const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [146, 698], EL: [993, 460], PH: [408, 505], UR: [630, 34] };
+
+/** A capital's marker: an eight-pointed star on a gold-rimmed medallion in the region's colour. */
+function capitalMark(x, y, colour) {
+  const points = Array.from({ length: 16 }, (_, i) => {
+    const angle = (Math.PI * i) / 8 - Math.PI / 2;
+    const radius = i % 2 ? 5 : 11;
+    return `${(x + radius * Math.cos(angle)).toFixed(1)},${(y + radius * Math.sin(angle)).toFixed(1)}`;
+  }).join(' ');
+  return `<circle class="cap-edge" cx="${x}" cy="${y}" r="16"/><circle class="cap-mark" cx="${x}" cy="${y}" r="14.2" fill="${colour}"/><polygon class="cap-star" points="${points}"/><circle cx="${x}" cy="${y}" r="2.6" fill="${colour}"/>`;
+}
 
 /** The pips of a die face, centred on a 34px tile whose top-left is (-17, -29). */
 function pips(v) {
@@ -94,7 +104,7 @@ function convexHull(pts) {
   return lower.slice(0, -1).concat(upper.slice(0, -1));
 }
 // Towns whose build spots sit above the town rather than below it.
-const ABOVE = new Set(['nineveh', 'tushpa', 'tanis', 'sais', 'heliopolis', 'bubastis', 'kalhu', 'babylon', 'borsippa']);
+const ABOVE = new Set(['nineveh', 'tushpa', 'tanis', 'sais', 'heliopolis', 'bubastis', 'kalhu', 'babylon', 'borsippa', 'erebuni', 'sippar', 'dursharrukin']);
 
 /**
  * @param {any} state the game state, or null for an empty map
@@ -178,11 +188,12 @@ export function renderBoard(state, opts = {}) {
     const below = !ABOVE.has(p.id);
     const left = 0;
     const sx = c.x - w / 2 + left * (w / 2 + 12);
-    const sy = below ? c.y + 9 : c.y - 9 - size;
+    const clear = p.capital ? 18 : 9; // how far the build spots sit from the town's centre
+    const sy = below ? c.y + clear : c.y - clear - size;
     const dim = opts.region && p.region !== opts.region ? ' dim' : '';
     out.push(`<g class="place${p.capital ? ' capital' : ''}${dim}" data-place="${p.id}"${zAttr(p.region)}>`);
     if (p.capital) {
-      out.push(`<rect class="cap-mark" x="${c.x - 8}" y="${c.y - 8}" width="16" height="16" rx="3" fill="${region.colour}" transform="rotate(45 ${c.x} ${c.y})"/>`);
+      out.push(capitalMark(c.x, c.y, region.colour));
     } else {
       out.push(`<circle class="town" cx="${c.x}" cy="${c.y}" r="5.5" fill="${region.colour}"/>`);
     }
@@ -200,7 +211,7 @@ export function renderBoard(state, opts = {}) {
         out.push(`<g class="spot empty${target}" data-spot="${sid}"><clipPath id="c${sid}"><rect x="${x}" y="${sy}" width="${size}" height="${size}" rx="2"/></clipPath><g clip-path="url(#c${sid})">${parts}</g><rect class="spot-edge" x="${x}" y="${sy}" width="${size}" height="${size}" rx="2"/><title>${esc(p.name)}: build spot for ${t.map((g) => BUILDING_NAMES[g].toLowerCase()).join(' or ')}</title></g>`);
       }
     });
-    const ly = below ? c.y + 9 + size + 11 : c.y - 9 - size - 4;
+    const ly = below ? sy + size + (p.capital ? 14 : 11) : sy - (p.capital ? 5 : 4);
     const lx = c.x + left * (w / 2 + 12);
     out.push(`<text class="place-name${p.capital ? ' cap' : ''}" x="${lx}" y="${ly}">${esc(p.name)}</text>`);
     out.push(`<title>${esc(p.name)}${p.capital ? ' (capital and market)' : ''}: ${esc(p.note)}</title>`);
