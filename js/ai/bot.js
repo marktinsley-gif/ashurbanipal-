@@ -4,7 +4,7 @@
 
 import { GOODS, LINKS, PLACE_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
+import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, sellOptions, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
 import { nextFloat } from '../engine/rng.js';
 import { TUNED } from './tuned.js';
 
@@ -185,7 +185,8 @@ function value(state, player, kind, region, t, style) {
   const fp = state.settings.forgePoints ?? 0;
   if (fp) state.spots.forEach((b, i) => { if (b && b.type === 'I' && PLACE_BY_ID[SPOTS[i].place].region === region) forge += b.owner === player ? fp : -fp / 3; });
   const rivals = t.pay.reduce((a, n, i) => (i === player ? a : a + n * silverValue(state, i)), 0);
-  return mine * sv * w(style, 'produce') + forge - rivals * 0.35 * tw('rival') - 0.5;
+  const myTolls = (t.tolls?.[player] ?? []).reduce((a, x) => a + x.points, 0);
+  return mine * sv * w(style, 'produce') + forge - rivals * 0.35 * tw('rival') - 0.5 - myTolls * 0.35;
 }
 
 /** Develop: skipping levels makes this column's future builds score as higher levels. */
@@ -375,11 +376,30 @@ function dieValueFor(state, player, d, memo) {
   return best;
 }
 
+/** Where a computer player sells each of its buildings in the producing region: silver, less the tolls it would hand rivals. */
+function sellChoices(state, player) {
+  const region = state.pending.region;
+  const sv = Math.max(0.05, silverValue(state, player));
+  const out = {};
+  state.spots.forEach((b, i) => {
+    if (!b || b.owner !== player || PLACE_BY_ID[SPOTS[i].place].region !== region) return;
+    const qty = outputOf(state.settings, b.type, b.level);
+    let best = null;
+    for (const o of sellOptions(state, i)) {
+      const v = qty * state.prices[o.region][b.type] * sv - o.tolls.reduce((a, t) => a + t.points, 0) * 0.35;
+      if (!best || v > best.v) best = { v, region: o.region };
+    }
+    out[i] = best.region;
+  });
+  return out;
+}
+
 /** Finish any follow-up steps (a tile, a free road) the way a computer player would, without noise. */
 function settle(state, player, style) {
   let s = state;
   let guard = 0;
-  while (s.phase !== 'over' && s.pending.player === player && s.pending.type !== 'turn' && s.pending.type !== 'pass' && guard++ < 6) {
+  // Other players' choices of where to sell are settled too, as they would make them (best price).
+  while (s.phase !== 'over' && (s.pending.player === player || s.pending.type === 'sell') && s.pending.type !== 'turn' && s.pending.type !== 'pass' && guard++ < 10) {
     s = applyAction(s, chooseBotAction(s, 'normal', { s: 1 }, style, true));
   }
   return s;
@@ -454,6 +474,7 @@ export function chooseBotAction(state, level, rng, style = 'balanced', quiet = f
     }
     return best ? { type: 'connect2', link: best.link, player } : { type: 'connect2', player };
   }
+  if (pending.type === 'sell') return { type: 'sell', choices: sellChoices(state, player), player };
   if (pending.type === 'pass') {
     // Pass on the die least useful to the next player.
     const free = state.dice.map((d, i) => (d.used ? -1 : i)).filter((i) => i >= 0);

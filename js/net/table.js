@@ -100,6 +100,13 @@ export function cleanAction(a) {
       }
       return out;
     }
+    case 'sell': {
+      const out = { type: 'sell', choices: {} };
+      for (const [spot, region] of Object.entries(a.choices && typeof a.choices === 'object' ? a.choices : {})) {
+        if (/^\d{1,3}$/.test(spot) && typeof region === 'string' && /^[A-Z]{2}$/.test(region)) out.choices[spot] = region;
+      }
+      return out;
+    }
     case 'nudge':
       return int(a.die) && (a.delta === 1 || a.delta === -1) ? { type: 'nudge', die: a.die, delta: a.delta } : null;
     case 'setdie':

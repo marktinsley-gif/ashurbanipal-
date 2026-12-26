@@ -23,6 +23,7 @@ export const SETTING_LABELS = {
   rulers: 'Rulers drafted at the start (true or false)',
   leadersScoreLater: 'First two scoring regions are never a player’s home region (true or false)',
   homeMultiplier: 'Majority points multiplier in your ruler’s home region',
+  sellConnected: 'Producing sells at any connected market (owner chooses), not just the region’s own',
   assyriaHomeMultiplier: 'Majority points multiplier in Assyria for Ashurbanipal',
   homeEveryEra: 'Home region also scores for you every era (true or false; test option)',
   develop: 'Develop action on (true or false)',
@@ -74,7 +75,7 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 <p>Each region's capital has a market with its own price for each of the six goods, from 1 to 15 silver.</p>
 <ul>
 <li><b>Buying:</b> when you need goods, you buy them in any market you are connected to from where you are building. Each good you buy raises its price there by 1, but you pay the price from before the rise for everything you buy at once.</li>
-<li><b>Selling:</b> goods are sold only by producing (see Produce). Production lowers prices.</li>
+<li><b>Selling:</b> goods are sold only by producing (see Produce), in any market the building is connected to. Production lowers prices.</li>
 </ul>
 [[buying]]
 <p>So prices go up as players build and down as they produce. A far market can be cheaper, but the tolls you pay to reach it count too.</p>
@@ -89,7 +90,7 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 [[connections]]
 
 <h3>Produce</h3>
-<p>Every building in the chosen region produces, including other players'. Each owner sells their goods at that region's price <i>before</i> production. Then the price of each good falls by the amount of it produced there.</p>
+<p>Every building in the chosen region produces, including other players'. Each building's goods sell in a market its owner can reach from the building's town along built connections. If a building can reach more than one, its owner chooses where, paying tolls as usual (the region's own market is suggested first). You're only asked when you have a choice. Everyone is paid at the prices from <i>before</i> production. Once everyone has sold, the price of each good falls in each market by the amount sold there.</p>
 [[produce]]
 
 <h3>Develop</h3>

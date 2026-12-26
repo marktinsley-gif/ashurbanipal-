@@ -465,17 +465,55 @@ export function pairChoices(state, i, j) {
   return out;
 }
 
-/** What producing in a region would pay each player, before it happens. */
-export function previewProduce(state, player, region) {
+/**
+ * Where a building can sell when its region produces (Mark, 2026-12-26): any market its owner can trace
+ * built connections to from its town, paying the usual tolls. Its own region's market comes first when it
+ * can reach it (the default), then the best price, then fewest tolls. With settings.sellConnected off, only its own region's market.
+ */
+export function sellOptions(state, spot) {
+  const b = state.spots[spot];
+  const region = PLACE_BY_ID[SPOTS[spot].place].region;
+  const local = { region, tolls: [] };
+  if (!state.settings.sellConnected) return [local];
+  const list = marketsFrom(state, b.owner, SPOTS[spot].place);
+  if (!list.length) return [local];
+  const tp = (m) => m.tolls.reduce((a, t) => a + t.points, 0);
+  return list.sort((x, y) => (y.region === region) - (x.region === region) || state.prices[y.region][b.type] - state.prices[x.region][b.type] || tp(x) - tp(y));
+}
+
+/**
+ * What producing in a region would pay each player, before it happens. `choices` maps a spot to the market
+ * its owner sells at; any other building sells at its best price. Prices only fall once everyone has sold.
+ */
+export function previewProduce(state, player, region, choices = {}) {
   const totals = Object.fromEntries(GOODS.map((g) => [g, 0]));
   const pay = state.players.map(() => 0);
+  const dropsAt = {};
+  const tolls = state.players.map(() => []);
+  const sales = {};
   state.spots.forEach((b, i) => {
     if (!b || PLACE_BY_ID[SPOTS[i].place].region !== region) return;
-    const qty = outputOf(state.settings, b.type, b.level) + (b.type === 'G' && region === 'EG' && state.players[b.owner].power === 'nile3' ? 1 : 0); // test power: Egyptian farms
+    const qty = outputOf(state.settings, b.type, b.level);
     totals[b.type] += qty;
-    pay[b.owner] += qty * (state.prices[region][b.type] + bonusFor(state.players[b.owner], b.type));
+    const opts = sellOptions(state, i);
+    const m = opts.find((o) => o.region === choices[i]) ?? opts[0];
+    sales[i] = m.region;
+    pay[b.owner] += qty * (state.prices[m.region][b.type] + bonusFor(state.players[b.owner], b.type));
+    (dropsAt[m.region] ??= {})[b.type] = (dropsAt[m.region][b.type] ?? 0) + qty;
+    tolls[b.owner].push(...m.tolls);
   });
-  return { totals, pay, drops: priceDrops(totals) };
+  return { totals, pay, drops: dropsAt[region] ?? {}, dropsAt, tolls, sales };
+}
+
+/** The players who have a choice of market when this region produces, in order of play from `player`. */
+export function sellers(state, player, region) {
+  const who = new Set();
+  state.spots.forEach((b, i) => {
+    if (b && PLACE_BY_ID[SPOTS[i].place].region === region && sellOptions(state, i).length > 1) who.add(b.owner);
+  });
+  const o = turnOrder(state);
+  const k = o.indexOf(player);
+  return [...o.slice(k), ...o.slice(0, k)].filter((i) => who.has(i));
 }
 
 function bonusFor(p, good) {
@@ -524,6 +562,7 @@ const free = (state, i) => Number.isInteger(i) && state.dice[i] && !state.dice[i
  *   { type: 'reroll', die }               (Extispicy)
  *   { type: 'connect2', link?, markets? } (Road gangs: the second connection; no link = skip)
  *   { type: 'freeroad', link? }          (stables: a free road at some levels; no link = skip)
+ *   { type: 'sell', choices }            where each of your buildings sells: { spot: region }
  *   { type: 'nudge', die, delta: 1 | -1 } (Astrologer)
  *   { type: 'setdie', die, value }       (Diviner)
  *   { type: 'pass', die }                choose the die passed on, when more than one is left
@@ -607,6 +646,25 @@ export function applyAction(prev, action) {
     if (action.link !== undefined && action.link !== null) buildLink(state, player, pending.region, action.link, action.markets ?? {});
     else log(state, player, `${p.name} skips the second connection.`);
     state.pending = pending.resume;
+    afterAction(state);
+    return state;
+  }
+
+  if (pending.type === 'sell') {
+    if (action.type !== 'sell') fail('Choose where your goods sell.');
+    const choices = { ...pending.choices };
+    state.spots.forEach((b, i) => {
+      if (!b || b.owner !== player || PLACE_BY_ID[SPOTS[i].place].region !== pending.region) return;
+      const want = action.choices?.[i];
+      if (want !== undefined && !sellOptions(state, i).some((o) => o.region === want)) fail('That market is not connected to that building.');
+      if (want !== undefined) choices[i] = want;
+    });
+    if (pending.queue.length) {
+      state.pending = { ...pending, player: pending.queue[0], queue: pending.queue.slice(1), choices };
+      return state;
+    }
+    state.pending = pending.resume;
+    produce(state, pending.producer, pending.region, choices);
     afterAction(state);
     return state;
   }
@@ -734,7 +792,12 @@ function doAction(state, player, av, rv, action) {
     }
     return;
   }
-  // Produce
+  // Produce. Players with a choice of market say where each building sells, in order of play (Mark, 2026-12-26).
+  const queue = sellers(state, player, region);
+  if (queue.length) {
+    state.pending = { type: 'sell', player: queue[0], queue: queue.slice(1), producer: player, region, choices: {}, resume: state.pending };
+    return;
+  }
   produce(state, player, region);
 }
 
@@ -840,13 +903,14 @@ function buildLink(state, player, region, linkId, markets, free = false) {
   }
 }
 
-function produce(state, player, region) {
+function produce(state, player, region, choices = {}) {
   const p = state.players[player];
   const rname = REGION_BY_ID[region].name;
-  const prev = previewProduce(state, player, region);
+  const prev = previewProduce(state, player, region, choices);
   prev.pay.forEach((n, i) => {
     state.players[i].silver += n;
   });
+  prev.tolls.forEach((t, owner) => payTolls(state, owner, t));
   // Forge job: each forge in the region scores points when it produces.
   const fp = state.settings.forgePoints ?? 0;
   if (fp) state.spots.forEach((b, i) => {
@@ -855,9 +919,11 @@ function produce(state, player, region) {
       state.players[b.owner].from.forge = (state.players[b.owner].from.forge ?? 0) + fp;
     }
   });
-  for (const [g, d] of Object.entries(prev.drops)) state.prices[region][g] = Math.max(state.settings.priceMin, state.prices[region][g] - d);
+  for (const [r, ds] of Object.entries(prev.dropsAt)) for (const [g, d] of Object.entries(ds)) state.prices[r][g] = Math.max(state.settings.priceMin, state.prices[r][g] - d);
   const paid = prev.pay.map((n, i) => (n ? `${state.players[i].name} ${n}` : '')).filter(Boolean).join(', ');
-  log(state, player, `${p.name} produces in ${rname}. ${paid ? `Paid: ${paid}.` : 'Nothing there yet.'}${Object.keys(prev.drops).length ? ' Prices fall: ' + Object.entries(prev.drops).map(([g, d]) => `${GOOD_NAMES[g].toLowerCase()} -${d}`).join(', ') + '.' : ''}`);
+  const falls = Object.entries(prev.dropsAt).flatMap(([r, ds]) => Object.entries(ds).map(([g, d]) => `${GOOD_NAMES[g].toLowerCase()} -${d}${r === region ? '' : ` in ${REGION_BY_ID[r].name}`}`));
+  const away = Object.entries(prev.sales).filter(([, r]) => r !== region).map(([i, r]) => `${state.players[state.spots[i].owner].name}'s ${BUILDING_NAMES[state.spots[i].type].toLowerCase()} in ${REGION_BY_ID[r].name}`);
+  log(state, player, `${p.name} produces in ${rname}. ${paid ? `Paid: ${paid}.` : 'Nothing there yet.'}${falls.length ? ' Prices fall: ' + falls.join(', ') + '.' : ''}${away.length ? ` Sold elsewhere: ${away.join(', ')}.` : ''}`);
 }
 
 function techOptions(state, row) {

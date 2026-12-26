@@ -1,8 +1,8 @@
 // The game table's side panels and small emblems (chosen by Mark, 2026-12-26): technology tiles,
 // region dice, player cards, the era track, market prices, new moves on the map and final scores.
-import { GOODS, GOOD_NAMES, BUILDING_NAMES, REGIONS, REGION_BY_ID } from '../data/map.js';
+import { GOODS, GOOD_NAMES, BUILDING_NAMES, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
-import { LEVELS, homeFactor, presence, routeLeaders, turnOrder } from '../engine/game.js';
+import { LEVELS, homeFactor, presence, previewProduce, routeLeaders, sellOptions, turnOrder } from '../engine/game.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { GOOD_COLOURS, PLAYER_COLOURS } from './board.js';
 import { iconSvg } from './icons.js';
@@ -98,6 +98,35 @@ export function marketTable(s, hl, h) {
     const best = v === Math.min(...REGIONS.map((q) => s.prices[q.id][g]));
     return `<td><span class="mp" style="--heat:${Math.round(((v - lo) / Math.max(1, hi - lo)) * 100)}%">${v}${best ? '<i title="Cheapest market for this good"></i>' : ''}</span></td>`;
   }).join('')}</tr>`).join('')}</tbody></table><p class="muted small mkey"><span class="mp" style="--heat:0%">low</span><span class="mp" style="--heat:50%">middle</span><span class="mp" style="--heat:100%">high</span> <span class="mk2"><span class="mp" style="--heat:0%">1<i></i></span> cheapest market for that good</span></p></section>`;
+}
+
+// ------------------------------------------------------------------ produce now (mock-up for Mark, 2026-12-26)
+
+/** What producing in each region right now would pay each player: a bar per region in the players' colours. */
+export function payoutPanel(s, you, h) {
+  // Each building is shown at the best price it can reach; a * marks a player who could choose to sell elsewhere (Mark, 2026-12-26).
+  const rows = REGIONS.map((r) => {
+    const best = {};
+    const maybe = new Set();
+    s.spots.forEach((b, i) => {
+      if (!b || PLACE_BY_ID[SPOTS[i].place].region !== r.id) return;
+      const opts = sellOptions(s, i);
+      best[i] = opts.reduce((a, o) => (s.prices[o.region][b.type] > s.prices[a.region][b.type] ? o : a)).region;
+      if (opts.length > 1) maybe.add(b.owner);
+    });
+    return { r, pay: previewProduce(s, you ?? 0, r.id, best).pay, maybe };
+  });
+  const max = Math.max(1, ...rows.map((x) => x.pay.reduce((a, b) => a + b, 0)));
+  const mineBest = Number.isInteger(you) ? Math.max(...rows.map((x) => x.pay[you])) : -1;
+  const order = turnOrder(s);
+  const star = (on) => (on ? '<sup>*</sup>' : '');
+  return `<section class="payout"><h2>Produce now <small>silver each player would get</small></h2><ol>${rows.map(({ r, pay, maybe }) => {
+    const total = pay.reduce((a, b) => a + b, 0);
+    const mine = Number.isInteger(you) ? pay[you] : null;
+    return `<li class="${mine !== null && mine === mineBest && mine > 0 ? 'best' : ''}"><span class="po-reg">${regionDie(REGIONS.indexOf(r) + 1, 22)}${h.esc(r.name)}</span>
+      <span class="po-bar">${total ? order.filter((i) => pay[i]).map((i) => `<i style="width:${(pay[i] / max) * 100}%;background:${PLAYER_COLOURS[i]}" title="${h.esc(s.players[i].name)}: ${maybe.has(i) ? 'up to ' : ''}${pay[i]} silver"><b>${pay[i] / max > 0.09 ? pay[i] + star(maybe.has(i)) : ''}</b></i>`).join('') : '<em>nothing built</em>'}</span>
+      ${mine !== null ? `<span class="po-you" title="What you would get">${mine ? `+${mine}${star(maybe.has(you))}` : '–'}</span>` : ''}</li>`;
+  }).join('')}</ol><p class="muted small">Whoever produces, everyone's buildings in that region sell. Amounts assume each building sells at the best price it can reach. <sup>*</sup>This player can choose another market, so may get less. ${Number.isInteger(you) ? 'Gold marks where you would get the most.' : ''}</p></section>`;
 }
 
 // ------------------------------------------------------------------ new moves on the map

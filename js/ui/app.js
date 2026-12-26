@@ -3,7 +3,7 @@
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
-import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, turnOrder } from '../engine/game.js';
+import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, sellOptions, turnOrder } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
@@ -30,7 +30,7 @@ import { showMotion } from './motion.js';
 import { installSound, playSounds, speaker } from './sound.js';
 import { installUpdates } from './update.js';
 import { installQuickBar, updateQuickBar } from './quickbar.js';
-import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars } from './panels.js';
+import { emblem, eraTrack, marketTable, newMoves, payoutPanel, playerCards, regionDie, resultBars } from './panels.js';
 import { choiceHint, closeEraScene, eraScene, justRolled, moveList, regionCounts, rowRosette, rulerName, stele, victory } from './scenes.js';
 
 const KEY = 'assyria-playtest/v2';
@@ -65,20 +65,22 @@ const REBALANCED = {
   5: ['tyreSilver'], // two more sea lanes
   6: [], // dice rolled at the end of a turn: older games, solo or hosted, can't be replayed
   7: [], // shuffled order of play and Tribute tiles: older games can't be replayed
+  8: [], // selling at connected markets: older games can't be replayed
 };
-const RULES_VERSION = 7;
+const RULES_VERSION = 8;
 function migrate() {
   const old = load();
   const from = old.rules ?? 0;
   if (from >= RULES_VERSION) return;
   const stale = new Set(Object.entries(REBALANCED).flatMap(([v, keys]) => (Number(v) > from ? keys : [])));
   const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !stale.has(k)));
-  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, game5: null, game6: null, hosted: null });
+  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, game5: null, game6: null, game7: null, hosted: null });
 }
 migrate();
 
 const saved = load();
 const app = {
+  sell: {}, // where your buildings sell, chosen on the selling screen
   screen: invitedTo() ? 'invite' : 'home', // home | invite | reopening | lobby | game
   tab: 'play',
   name: saved.name ?? 'Player 1',
@@ -160,7 +162,7 @@ const zoomedIn = (s) => `<div class="zoom-bar"><button class="zoom-out" id="zoom
 
 function renderHome() {
   const tab = (id, label) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`;
-  const { game7: resume, hosted } = load();
+  const { game8: resume, hosted } = load();
   let body = '';
   if (app.tab === 'play') {
     body = `
@@ -332,6 +334,25 @@ function nextHand(s) {
     .join('')}</div><p class="muted small">Plus the shared die ${esc(from.name)} passes you.</p></div>`;
 }
 
+/** Where each of your buildings sells, when a region produces and some can reach more than one market (Mark, 2026-12-26). */
+function renderSell(s, p) {
+  const rows = [];
+  s.spots.forEach((b, i) => {
+    if (!b || b.owner !== me() || PLACE_BY_ID[SPOTS[i].place].region !== p.region) return;
+    const opts = sellOptions(s, i);
+    const qty = outputOf(s.settings, b.type, b.level);
+    if (!opts.some((o) => o.region === app.sell[i])) delete app.sell[i]; // left over from another game
+    const pick = app.sell[i] ?? opts[0].region;
+    rows.push(`<li><span class="sl-what">${goodChip(b.type)} <b>${esc(BUILDING_NAMES[b.type])}</b> in ${esc(PLACE_BY_ID[SPOTS[i].place].name)} <small>sells ${qty} ${esc(GOOD_NAMES[b.type].toLowerCase())}</small></span><span class="sl-opts">${opts
+      .map((o) => {
+        const tp = o.tolls.reduce((a, t) => a + t.points, 0);
+        return `<button class="${o.region === pick ? 'primary' : ''}" data-sell-spot="${i}" data-sell-region="${o.region}" ${opts.length < 2 ? 'disabled' : ''}>${esc(REGION_BY_ID[o.region].name)} <b>${qty * s.prices[o.region][b.type]}</b>${tp ? ` <small>${tp} pt${tp > 1 ? 's' : ''} to others</small>` : ''}</button>`;
+      })
+      .join('')}</span></li>`);
+  });
+  return `<section class="turn"><h2>${pchip(p.producer)} ${esc(s.players[p.producer].name)} produces in ${esc(REGION_BY_ID[p.region].name)}</h2><p>Your buildings there can reach more than one market. Choose where each sells: silver at today's price, and any tolls. Prices fall once everyone has sold.</p><ul class="sell-list">${rows.join('')}</ul><div class="buttons"><button class="primary" id="do-sell">Sell</button></div>${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}</section>`;
+}
+
 function costLine(t) {
   const parts = [`${coin(t.silver)} silver`];
   if (t.buys?.length) parts.push(t.buys.map((b) => `${b.qty}× ${goodChip(b.good)} ${GOOD_NAMES[b.good].toLowerCase()} @${b.unit} (${REGION_BY_ID[b.region].name})`).join(', '));
@@ -370,6 +391,8 @@ function renderTurnPanel(s) {
   const p = s.pending;
   if (s.phase === 'over') return `<section class="turn"><h2>Game over</h2><button class="primary" id="show-results">Show results</button></section>`;
   const who = s.players[p.player];
+  if (!mine && p.type === 'sell') return `<section class="turn"><h2>${pchip(p.producer)} ${esc(s.players[p.producer].name)} produces in ${esc(REGION_BY_ID[p.region].name)}</h2><p class="muted">${pchip(p.player)} ${esc(who.name)} is choosing where to sell…</p>${nextHand(s)}</section>`;
+  if (mine && p.type === 'sell') return renderSell(s, p);
   if (!mine) {
     const thinking = app.ctl.thinking === p.player;
     const waiting = app.online === 'guest' && app.table?.sent === app.table?.moves;
@@ -625,6 +648,7 @@ function renderGame() {
     </div>
     <aside class="side">
       ${playerCards(s, H)}
+      ${payoutPanel(s, me(), H)}
       ${marketTable(s, app.sel.choice?.region ?? null, H)}
       ${eraTrack(s, H)}
       ${moveList(s, H)}
@@ -665,7 +689,7 @@ function onChange() {
     app.ctl = app.table;
     app.screen = 'game';
   }
-  if (app.ctl instanceof GameController && !app.online) store({ game7: app.ctl.save() }); // game7: shuffled order of play and Tribute tiles (2026-12-26)
+  if (app.ctl instanceof GameController && !app.online) store({ game8: app.ctl.save() }); // game8: selling at connected markets (2026-12-26)
   if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: app.ctl.isOver ? null : { ...app.ctl.save(), table: app.table.saveData() } });
   // A choice made before the state moved on no longer applies.
   const s = viewState();
@@ -865,7 +889,7 @@ document.addEventListener('click', (e) => {
       invite(true);
       return;
     case 'resume':
-      startLocal(load().game7);
+      startLocal(load().game8);
       return;
     case 'reset-settings':
       app.settings = mergeSettings(null);
@@ -956,6 +980,15 @@ document.addEventListener('click', (e) => {
   if (d.ruler) return act({ type: 'ruler', home: d.ruler });
   if (d.tech) return act({ type: 'tech', tech: d.tech });
   if (d.pass !== undefined) return act({ type: 'pass', die: Number(d.pass) });
+  if (d.sellSpot !== undefined) {
+    app.sell = { ...app.sell, [d.sellSpot]: d.sellRegion };
+    return render();
+  }
+  if (el.id === 'do-sell') {
+    const choices = { ...app.sell };
+    app.sell = {};
+    return act({ type: 'sell', choices });
+  }
   if (d.develop !== undefined) {
     const steps = developChoices(s.dice[app.sel.a].v, s.dice[app.sel.r].v)[Number(d.develop)];
     if (steps) return act({ type: 'act', do: 'develop', a: app.sel.a, r: app.sel.r, steps });

@@ -87,3 +87,20 @@
 .next-hand { margin-top: 10px; padding-top: 8px; border-top: 1px dashed currentColor; border-top-color: rgba(127, 127, 127, .4); }
 .next-hand h3 { font-size: .95em; margin: 0 0 6px; }
 .next-hand .die { cursor: default; }
+
+/* Choosing where your goods sell (2026-12-26) */
+.sell-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.sell-list li { display: grid; gap: 4px; }
+.sl-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sl-opts small { opacity: .75; }
+/* Produce now (mock-up, 2026-12-26) */
+.payout ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.payout li { display: grid; grid-template-columns: 7.5em 1fr 2.6em; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; }
+.payout li.best { background: light-dark(#fbe8c4, #4b3b14); box-shadow: inset 3px 0 0 var(--gold, #e0aa27); }
+.po-reg { display: flex; align-items: center; gap: 5px; font-size: 14px; white-space: nowrap; }
+.po-bar { display: flex; height: 20px; gap: 2px; }
+.po-bar i { display: flex; align-items: center; justify-content: center; border-radius: 4px; min-width: 3px; font-style: normal; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
+.po-bar b { font-size: 12px; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.po-bar em { font-size: 12px; opacity: .6; }
+.po-you { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.po-bar sup, .po-you sup, .payout p sup { font-size: .75em; }
