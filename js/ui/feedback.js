@@ -4,7 +4,7 @@ import { RULER_BY_HOME } from '../data/rulers.js';
 import { canShare, shareText } from './share.js';
 
 // Web3Forms' access key. It is meant to be public: it can only send to the address it was made for.
-const KEY = '';
+const KEY = '857057ac-5125-4287-8ffb-9378960816f7';
 const SERVICE = 'https://api.web3forms.com/submit';
 const emailed = () => Boolean(KEY);
 
@@ -15,7 +15,10 @@ const QUESTIONS = [
   ['more', 'Anything else?'],
 ];
 let draft = {}; // kept while the page is open, so closing the form loses nothing
-let sentFor = null; // the result whose feedback has been emailed, so it isn't sent twice
+let sentFor = null; // what the last emailed feedback was about, so it isn't sent twice
+
+/** What a form is about: a finished game's result, or the game in general when there is none (s is null). */
+const about = (s) => s?.result ?? 'general';
 
 export const feedbackButton = () => '<button id="feedback">Give feedback</button>';
 
@@ -33,12 +36,12 @@ const answered = (a) => [['Overall', a.rating], ...QUESTIONS.map(([k, q]) => [q,
 
 /** The feedback as one message, to share or copy. */
 export function feedbackText(s, me, a) {
-  return ['My feedback on Ashurbanipal’s world', ...answered(a).map(([q, v]) => (q === 'Overall' ? `${q}: ${v}` : `${q}\n${v}`)), `Result\n${scores(s, me, true)}`].join('\n\n');
+  return ['My feedback on Ashurbanipal’s world', ...answered(a).map(([q, v]) => (q === 'Overall' ? `${q}: ${v}` : `${q}\n${v}`)), ...(s ? [`Result\n${scores(s, me, true)}`] : [])].join('\n\n');
 }
 /** The feedback as the fields of an email. */
 export function feedbackEmail(s, me, a) {
   const name = a.name?.trim();
-  return { subject: `Game feedback${a.rating ? `: ${a.rating}` : ''}`, From: name || 'No name given', ...Object.fromEntries(answered(a)), Result: scores(s, me, Boolean(name)) };
+  return { subject: `Game feedback${a.rating ? `: ${a.rating}` : ''}`, From: name || 'No name given', ...Object.fromEntries(answered(a)), ...(s ? { Result: scores(s, me, Boolean(name)) } : {}) };
 }
 
 async function email(fields) {
@@ -59,13 +62,13 @@ const close = () => document.getElementById('feedback-over')?.remove();
 const passOn = () => (canShare() ? 'Send it as a message' : 'Copy it');
 function open(s, me, h) {
   close();
-  const sent = sentFor === s.result;
+  const sent = sentFor === about(s);
   const note = emailed()
-    ? 'Your answers and the final scores are emailed to the game’s designer by Web3Forms, which keeps a copy and may record your IP address.'
-    : `${canShare() ? 'Choose WhatsApp, or however you like to chat, and send it to whoever invited you.' : 'This copies your feedback, ready to paste into a message to whoever invited you.'} The final scores are added for you.`;
+    ? `Your answers ${s ? 'and the final scores ' : ''}are emailed to the game’s designer by Web3Forms, which keeps a copy and may record your IP address.`
+    : `${canShare() ? 'Choose WhatsApp, or however you like to chat, and send it to whoever invited you.' : 'This copies your feedback, ready to paste into a message to whoever invited you.'}${s ? ' The final scores are added for you.' : ''}`;
   const label = emailed() ? 'Send feedback' : canShare() ? 'Send feedback' : 'Copy feedback';
-  document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="feedback-over"><div class="dialog fb-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-h"><h2 id="fb-h">How was your game?</h2>
-    ${sent ? '<p>Your feedback on this game has been sent. Thank you!</p><div class="buttons"><button class="primary" id="feedback-close">Close</button></div>' : `<form id="feedback-form" class="stack-form">
+  document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="feedback-over"><div class="dialog fb-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-h"><h2 id="fb-h">${s ? 'How was your game?' : 'What do you think of the game?'}</h2>
+    ${sent ? '<p>Your feedback has been sent. Thank you!</p><div class="buttons"><button class="primary" id="feedback-close">Close</button></div>' : `<form id="feedback-form" class="stack-form">
       <fieldset><legend>Overall</legend>${RATINGS.map((r) => `<label><input type="radio" name="rating" value="${r}" ${draft.rating === r ? 'checked' : ''}><span>${r}</span></label>`).join('')}</fieldset>
       ${QUESTIONS.map(([k, q]) => `<label>${q}<textarea name="${k}" rows="2" maxlength="1500">${h.esc(draft[k])}</textarea></label>`).join('')}
       ${emailed() ? `<label>Your name, if you’d like to give it<input name="name" value="${h.esc(draft.name)}" maxlength="40" autocomplete="off"></label>` : ''}
@@ -98,7 +101,7 @@ function open(s, me, h) {
     button.textContent = 'Sending…';
     said.textContent = '';
     if (await email(feedbackEmail(s, me, draft))) {
-      sentFor = s.result;
+      sentFor = about(s);
       draft = {};
       if (form.isConnected) open(s, me, h);
       return;
@@ -110,7 +113,10 @@ function open(s, me, h) {
   });
 }
 
-/** `state()` is the game on screen, and `me()` is this player's seat in it. */
+/**
+ * `state()` is the game on screen, and `me()` is this player's seat in it.
+ * Opening the page with ?feedback in its address shows the form at once, for anyone who hasn't finished a game.
+ */
 export function installFeedback(state, me, h) {
   document.addEventListener('click', (e) => {
     const s = state();
@@ -118,4 +124,5 @@ export function installFeedback(state, me, h) {
     else if (e.target.id === 'feedback-over' || e.target.id === 'feedback-close') close();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  if (new URLSearchParams(location.search).has('feedback')) open(null, null, h);
 }
