@@ -5,7 +5,7 @@ import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACES, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
 import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, optionsFor, pairChoices } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
-import { TECH_BY_ID, TECH_GROUPS } from '../engine/techs.js';
+import { TECH_BY_ID } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
 import { GOOD_COLOURS, PLAYER_COLOURS, renderBoard } from './board.js';
 import { GameController, SPEEDS } from './controller.js';
@@ -15,8 +15,12 @@ import { RULES_HTML, SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 import { installCards, lastMove, showCards } from './pictures.js';
+import { installGuide } from './guide.js';
+import { library } from './library.js';
+import { showMotion } from './motion.js';
+import { installSound, playSounds, speaker } from './sound.js';
 import { installQuickBar, updateQuickBar } from './quickbar.js';
-import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars, techCard } from './panels.js';
+import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars } from './panels.js';
 import { choiceHint, closeEraScene, eraScene, justRolled, moveList, regionCounts, rowRosette, rulerName, stele, victory } from './scenes.js';
 
 const KEY = 'assyria-playtest/v2';
@@ -68,6 +72,7 @@ const app = {
   name: saved.name ?? 'Player 1',
   levels: saved.levels ?? ['normal', 'normal', 'normal'],
   speed: saved.speed ?? 'normal',
+  sound: saved.sound ?? true,
   // Only the settings you changed are saved, so new defaults still reach you.
   settings: mergeSettings(saved.changes),
   draftMap: false, // whether the map is unfolded on the ruler draft screen
@@ -172,7 +177,7 @@ function renderHome() {
   } else if (app.tab === 'settings') {
     body = renderSettingsForm();
   } else {
-    body = `<div class="rules">${RULES_HTML}</div>`;
+    body = `<p><button id="open-guide">Show the picture guide to a turn</button></p><div class="rules">${RULES_HTML}</div>`;
   }
   return `
   <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>
@@ -320,10 +325,7 @@ function renderTurnPanel(s) {
     return `<section class="turn"><h2 class="herald">${portrait(who.home, 'hr-face')}<span>${pchip(p.player)} ${esc(who.name)}’s turn${who.home ? ` <small>${esc(rulerName(who))}</small>` : ''}</span></h2>${renderDice(s, false)}${lastMove(s, me(), H)}<p class="muted">${waiting ? 'Sending your move…' : thinking ? 'Thinking…' : p.player === me() ? '' : 'Waiting…'}</p></section>`;
   }
   if (p.type === 'tech') {
-    return `<section class="turn"><h2>${p.src === 'ruler' ? 'Babylon’s scribes: choose your starting discount tile' : 'Row complete: choose a technology tile'}</h2>${TECH_GROUPS.map((g) => {
-      const ids = p.options.filter((id) => TECH_BY_ID[id].group === g.id);
-      return ids.length ? `<h3 class="small">${esc(g.name)}</h3><div class="techs">${ids.map((id) => techCard(id)).join('')}</div>` : '';
-    }).join('')}</section>`;
+    return library(s, p.options, p.src === 'ruler' ? 'Babylon’s scribes: choose your starting discount tile.' : 'Row complete: choose one technology tile to keep. There is only one of each.', H);
   }
   if (p.type === 'freeroad') {
     return `<section class="turn"><h2>Stables: a free road</h2>${renderOptions(s)}${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}</section>`;
@@ -524,6 +526,8 @@ function renderDraft(s) {
     ${brand()}
     <span>Before the game: choose rulers</span>
     ${renderStatus()}
+    <button id="open-guide">Guide</button>
+    <button id="sound" aria-pressed="${app.sound}" aria-label="Sound" title="${app.sound ? 'Sound is on' : 'Sound is off'}">${speaker(app.sound)}</button>
     <button id="menu">Leave game</button>
   </header>
   <main class="draft">
@@ -559,6 +563,8 @@ function renderGame() {
     ${brand()}
     <span>${s.phase === 'over' ? 'Game over' : `Era ${s.era + 1} of ${s.settings.eras} · round ${s.round + 1} of ${s.settings.roundsPerEra}`}</span>
     ${renderStatus()}
+    <button id="open-guide">Guide</button>
+    <button id="sound" aria-pressed="${app.sound}" aria-label="Sound" title="${app.sound ? 'Sound is on' : 'Sound is off'}">${speaker(app.sound)}</button>
     <button id="menu">Leave game</button>
   </header>
   <main class="game">
@@ -592,6 +598,8 @@ function render() {
   const side2 = document.querySelector('.side');
   if (side2) side2.scrollTop = scroll;
   if (starting) window.scrollTo(0, 0);
+  showMotion(app.screen === 'game' ? now : null);
+  playSounds(app.screen === 'game' ? now : null, me(), app.sound);
   updateQuickBar(app.screen === 'game' ? now : null, me());
   showCards(app.screen === 'game' ? now : null, me(), H);
 }
@@ -703,6 +711,11 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const s = viewState();
   const d = el.dataset;
+  if (el.id === 'sound') {
+    app.sound = !app.sound;
+    store({ sound: app.sound });
+    return render();
+  }
   if (el.id === 'zoom-out' || d.unzoom) {
     app.zoom = null;
     render();
@@ -900,4 +913,6 @@ if (location.hash === '#debug') window.__debug = { app, render };
 installArt();
 installQuickBar();
 installCards();
+installGuide(() => viewState()?.settings ?? app.settings);
+installSound(() => app.sound);
 render();

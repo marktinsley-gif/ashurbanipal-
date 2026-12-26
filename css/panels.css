@@ -4,9 +4,6 @@
 /* tiles */
 .emblem { display: block; flex: none; }
 .emb-t { font: 800 14px 'Alegreya Sans', sans-serif; font-variant-numeric: lining-nums; text-anchor: middle; fill: #0a2b33; } .emb-n { font-size: 20px; }
-.tcard { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 10px 12px; }
-.tcard .emblem { grid-row: 1 / 3; }
-.tcard span { font-size: 15px; line-height: 1.35; }
 :root .pboard .ptechs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
 :root .pboard .ptechs span { display: block; min-height: 52px; padding: 6px 10px 6px 58px; position: relative; font-size: 14px; line-height: 1.3; }
 :root .pboard .ptechs .emblem { position: absolute; left: 6px; top: 6px; }
@@ -63,7 +60,7 @@
 .rbars p { display: flex; justify-content: space-between; margin: 0 0 2px; } .rb-t { font-size: 18px; font-variant-numeric: lining-nums; }
 .rb-bar { display: flex; height: 20px; border-radius: 3px; overflow: hidden; gap: 1px; } .rb-bar i { font: 700 12px/20px 'Alegreya Sans', sans-serif; font-variant-numeric: lining-nums; text-align: center; color: #fff; min-width: 0; }
 .rb-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 6px 0 12px; } .rb-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-@media (max-width: 600px) { .et-reg li { grid-template-columns: 136px 1fr 20px; } .tcard { padding: 10px; } }
+@media (max-width: 600px) { .et-reg li { grid-template-columns: 136px 1fr 20px; } }
 @media (max-width: 380px) { .pcards { grid-template-columns: 1fr !important; } }
 
 /* whole player board on a phone */
