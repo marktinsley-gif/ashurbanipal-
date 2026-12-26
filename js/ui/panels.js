@@ -113,7 +113,7 @@ export function newMoves(s, you) {
 
 // ------------------------------------------------------------------ results
 
-const SOURCES = [['eras', 'Eras', '#0f6b78'], ['buildings', 'Buildings', '#e0aa27'], ['tolls', 'Tolls', '#a3341d'], ['route', 'Longest route', '#6fa9ab'], ['forge', 'Forges', '#5f6f7a'], ['techs', 'Tiles', '#c98b52']];
+export const SOURCES = [['eras', 'Eras', '#0f6b78'], ['buildings', 'Buildings', '#e0aa27'], ['tolls', 'Tolls', '#a3341d'], ['route', 'Longest route', '#6fa9ab'], ['forge', 'Forges', '#5f6f7a'], ['techs', 'Tiles', '#c98b52']];
 export function resultBars(s, h) {
   const r = s.result;
   const max = Math.max(1, ...s.players.map((p) => p.points));

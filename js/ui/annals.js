@@ -4,6 +4,7 @@ import { BUILDING_NAMES, GOODS, PLACE_BY_ID, REGION_BY_ID, REGIONS, SPOTS } from
 import { RULER_BY_HOME } from '../data/rulers.js';
 import { routeLeaders } from '../engine/game.js';
 import { PLAYER_COLOURS } from './board.js';
+import { SOURCES } from './panels.js';
 
 const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** What each player did, taken from the finished game. */
@@ -59,11 +60,11 @@ export function inscription(s, i) {
 // ------------------------------------------------------------------ the tablet as a picture
 
 /** A drawing from the art sheet as an image a canvas can use: its colours are copied out of the stylesheet. */
-async function drawing(symbol) {
+async function drawing(symbol, w = 100, h = 100, scale = 6) {
   const box = document.createElement('div');
   box.style.cssText = 'position:absolute;left:-9999px';
   const curls = document.getElementById('art-curls').outerHTML;
-  box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="600" height="600"><defs>${curls}</defs>${document.getElementById(symbol).innerHTML}</svg>`;
+  box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * scale}" height="${h * scale}"><defs>${curls}${symbol === 'skyline' ? document.getElementById('lamassu').outerHTML : ''}</defs>${document.getElementById(symbol).innerHTML}</svg>`;
   document.body.append(box);
   for (const el of box.querySelectorAll('path, circle, ellipse, rect')) {
     const c = getComputedStyle(el);
@@ -166,33 +167,162 @@ async function drawTablet(canvas, words, home, colour) {
   canvas.setAttribute('aria-label', [words.head, ...words.lines, words.end, words.sign].join(' '));
 }
 
+/** Draws the result of a game on a canvas: the winner before Nineveh, and every player's points and where they came from. */
+async function drawResult(canvas, game) {
+  const turn = (canvas.turn = (canvas.turn ?? 0) + 1);
+  const winner = game.players[game.ranking[0]];
+  const [city, faces] = await Promise.all([
+    drawing('skyline', 1440, 230, 1.5),
+    Promise.all(game.players.map((p) => (p.home ? drawing(`ruler-${p.home}`) : null))),
+    document.fonts.load('40px Marcellus'), document.fonts.load("36px 'Alegreya Sans'"), document.fonts.load("700 36px 'Alegreya Sans'"),
+  ]);
+  if (canvas.turn !== turn) return;
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext('2d');
+  const sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0a3c49');
+  sky.addColorStop(0.28, '#1b7780');
+  sky.addColorStop(0.5, '#0d4550');
+  sky.addColorStop(1, '#08303a');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, W, H);
+  c.drawImage(city, 500, 0, 1200, 345, -60, 70, 1200, 345); // the gate stands behind the winner
+  const face = (i, x, y, r) => {
+    const p = game.players[i];
+    c.fillStyle = p.home ? REGION_BY_ID[p.home].colour : PLAYER_COLOURS[i];
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.save();
+    c.beginPath(); c.arc(x, y, r * 0.9, 0, 7); c.clip();
+    c.fillStyle = '#11606b';
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    if (faces[i]) c.drawImage(faces[i], x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+    c.restore();
+  };
+  const cream = '#fbf4df', gold = '#f0c44c';
+  const fit = (font, size, text, width) => { do { c.font = font.replace('#', size); size -= 2; } while (c.measureText(text).width > width && size > 20); };
+  c.save();
+  c.shadowColor = '#f0c44c99';
+  c.shadowBlur = 50;
+  face(game.ranking[0], W / 2, 326, 150);
+  c.restore();
+  face(game.ranking[0], W / 2, 326, 150);
+  c.textAlign = 'center';
+  c.fillStyle = cream;
+  c.font = '34px Marcellus';
+  c.fillText('Ashurbanipal’s world', W / 2, 52);
+  fit('#px Marcellus', 76, `${winner.name} wins`, 960);
+  c.fillText(`${winner.name} wins`, W / 2, 566);
+  const r = RULER_BY_HOME[winner.home];
+  c.fillStyle = gold;
+  const line = r ? `${r.name}, king of ${REGION_BY_ID[winner.home].name}` : winner.title;
+  fit("#px 'Alegreya Sans'", 38, line, 960);
+  c.fillText(line, W / 2, 618);
+  // One row for each player, best first.
+  const parts = SOURCES.filter(([k]) => game.players.some((p) => p.from?.[k]));
+  const top = Math.max(1, ...game.players.map((p) => p.points));
+  game.ranking.forEach((i, k) => {
+    const p = game.players[i], y = 662 + k * 142;
+    c.fillStyle = k ? '#ffffff12' : '#f0c44c2e';
+    c.beginPath(); c.roundRect(60, y, W - 120, 130, 14); c.fill();
+    face(i, 134, y + 65, 50);
+    c.textAlign = 'left';
+    c.fillStyle = PLAYER_COLOURS[i];
+    c.strokeStyle = cream;
+    c.lineWidth = 3;
+    c.beginPath(); c.arc(218, y + 33, 12, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = cream;
+    fit('#px Marcellus', 36, p.name, 320);
+    c.fillText(p.name, 242, y + 45);
+    const used = c.measureText(p.name).width;
+    c.fillStyle = gold;
+    fit("#px 'Alegreya Sans'", 28, p.title, 610 - used);
+    c.fillText(p.title, 260 + used, y + 45);
+    c.textAlign = 'right';
+    c.fillStyle = cream;
+    c.font = '56px Marcellus';
+    c.fillText(p.points, W - 86, y + 84);
+    let x = 206;
+    const wide = 690;
+    c.fillStyle = cream; // a pale edge, so that dark colours stand out
+    c.fillRect(x - 2, y + 66, (parts.reduce((n, [key]) => n + (p.from?.[key] ?? 0), 0) / top) * wide + 2, 42);
+    c.textAlign = 'center';
+    c.font = "700 24px 'Alegreya Sans'";
+    for (const [key, , colour] of parts) {
+      const n = p.from?.[key] ?? 0, w = (n / top) * wide;
+      if (!n) continue;
+      c.fillStyle = colour;
+      c.fillRect(x, y + 68, Math.max(1, w - 2), 38);
+      c.fillStyle = ['buildings', 'route', 'techs'].includes(key) ? '#1d1a16' : '#fff';
+      if (w > 34) c.fillText(n, x + w / 2, y + 95);
+      x += w;
+    }
+  });
+  // What the colours mean, in one centred row.
+  let size = 26;
+  const gap = 28;
+  const width = () => { c.font = `${size}px 'Alegreya Sans'`; return parts.reduce((a, [, name]) => a + 30 + c.measureText(name).width + gap, -gap); };
+  while (width() > W - 120) size -= 1;
+  let x = (W - width()) / 2;
+  c.textAlign = 'left';
+  for (const [, name, colour] of parts) {
+    c.fillStyle = colour;
+    c.beginPath(); c.roundRect(x, 1262, 20, 20, 4); c.fill();
+    c.strokeStyle = '#fbf4df88';
+    c.lineWidth = 1.5;
+    c.stroke();
+    c.fillStyle = cream;
+    c.fillText(name, x + 30, 1280);
+    x += 30 + c.measureText(name).width + gap;
+  }
+  c.textAlign = 'center';
+  c.fillStyle = '#fbf4dfbb';
+  c.font = "24px 'Alegreya Sans'";
+  c.fillText(new Date(game.at ?? Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 1326);
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `${winner.name} wins. ${game.ranking.map((i) => `${game.players[i].name}, ${game.players[i].title}: ${some(game.players[i].points, 'point')}`).join('. ')}.`);
+}
+
+/** What the pictures need from a finished game: words and results only. */
+export function summary(s) {
+  const t = titles(s);
+  return {
+    ranking: s.result.ranking,
+    players: s.players.map((p, i) => ({ name: p.name, home: p.home, points: p.points, title: t[i].name, words: inscription(s, i), from: { ...p.from } })),
+  };
+}
+
 /** The titles, and a place for the tablet, on the results screen. */
 export function annals(s, h) {
   const t = titles(s);
   return `<ul class="an-titles">${s.result.ranking.map((i) => `<li>${h.portrait(s.players[i].home, 'an-face')}<span><b>${t[i].name}</b><small>${h.pchip(i)}${h.esc(s.players[i].name)}, ${t[i].say}</small></span></li>`).join('')}</ul>
-    <button id="an-open">Read the royal tablets</button>`;
+    <div class="buttons an-buttons"><button id="an-result">Share the results</button><button id="an-open">Read the royal tablets</button></div>`;
 }
-/** Opens the tablets of a game: { ranking, players: [{ name, home, words }] }. It sits outside the part of the page that is redrawn. */
-export function openTablets(game, h) {
+/** Opens the pictures of a game (see summary): its result, or the tablets. Games kept before the result picture lack its
+ * points by kind, so they have tablets only. It sits outside the part of the page that is redrawn. */
+export function openTablets(game, h, first = game.ranking[0]) {
   closeTablets();
-  document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="annals"><div class="dialog an-dialog" role="dialog" aria-modal="true" aria-label="The royal tablets"><nav>${game.ranking.map((i) => `<button data-tablet="${i}">${h.pchip(i)}${h.esc(game.players[i].name)}</button>`).join('')}</nav><canvas></canvas><div class="buttons"><button class="primary" id="an-share">Share or save the picture</button><button id="an-close">Close</button></div></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="annals"><div class="dialog an-dialog" role="dialog" aria-modal="true" aria-label="Pictures of the game"><nav>${game.players[0].from ? '<button data-tablet="result">Results</button>' : ''}${game.ranking.map((i) => `<button data-tablet="${i}">${h.pchip(i)}${h.esc(game.players[i].name)}</button>`).join('')}</nav><canvas></canvas><div class="buttons"><button class="primary" id="an-share">Share or save the picture</button><button id="an-close">Close</button></div></div></div>`);
   const box = document.getElementById('annals');
+  let shown;
   const show = (i) => {
-    box.querySelectorAll('[data-tablet]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.tablet) === i));
-    drawTablet(box.querySelector('canvas'), game.players[i].words, game.players[i].home, PLAYER_COLOURS[i]);
+    box.querySelectorAll('[data-tablet]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tablet === String(i)));
+    shown = i;
+    if (i === 'result') drawResult(box.querySelector('canvas'), game);
+    else drawTablet(box.querySelector('canvas'), game.players[i].words, game.players[i].home, PLAYER_COLOURS[i]);
   };
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (b?.dataset.tablet !== undefined) show(Number(b.dataset.tablet));
+    if (b?.dataset.tablet !== undefined) show(b.dataset.tablet);
     else if (b?.id === 'an-close' || e.target === box) closeTablets();
-    else if (b?.id === 'an-share') share(box.querySelector('canvas'));
+    else if (b?.id === 'an-share') share(box.querySelector('canvas'), shown === 'result' ? 'results.png' : 'royal-tablet.png');
   });
-  show(game.ranking[0]);
+  show(first);
 }
 const closeTablets = () => document.getElementById('annals')?.remove();
-async function share(canvas) {
+async function share(canvas, name) {
   const blob = await new Promise((done) => { canvas.toBlob(done, 'image/png'); });
-  const file = new File([blob], 'royal-tablet.png', { type: 'image/png' });
+  const file = new File([blob], name, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* the player changed their mind */ } return; }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
   a.click();
@@ -201,7 +331,8 @@ async function share(canvas) {
 export function installAnnals(state, h) {
   document.addEventListener('click', (e) => {
     const s = state();
-    if (e.target.closest('#an-open') && s?.result) openTablets({ ranking: s.result.ranking, players: s.players.map((p, i) => ({ name: p.name, home: p.home, words: inscription(s, i) })) }, h);
+    const b = s?.result && e.target.closest('#an-open, #an-result');
+    if (b) openTablets(summary(s), h, b.id === 'an-result' ? 'result' : undefined);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTablets(); });
 }
