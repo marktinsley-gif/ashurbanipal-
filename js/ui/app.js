@@ -28,6 +28,7 @@ import { canShare, copyText, inviteLink, inviteText, invitedTo, markTable, share
 import { library } from './library.js';
 import { showMotion } from './motion.js';
 import { installSound, playSounds, speaker } from './sound.js';
+import { installUpdates } from './update.js';
 import { installQuickBar, updateQuickBar } from './quickbar.js';
 import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars } from './panels.js';
 import { choiceHint, closeEraScene, eraScene, justRolled, moveList, regionCounts, rowRosette, rulerName, stele, victory } from './scenes.js';
@@ -732,6 +733,7 @@ async function leave() {
   app.shared = '';
   markTable(null);
   render();
+  lookForUpdate();
 }
 
 document.addEventListener('submit', async (e) => {
@@ -1034,3 +1036,4 @@ installRules(() => viewState()?.settings ?? app.settings, H);
 installSound(() => app.sound);
 if (wasHosting() && openable(load().hosted)) reopenTable(load().hosted);
 else render();
+const lookForUpdate = installUpdates(() => ['home', 'invite'].includes(app.screen) && !app.busy);

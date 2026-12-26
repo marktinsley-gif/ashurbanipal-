@@ -13,4 +13,6 @@ as some work or school Wi-Fi, block these direct connections.
 
 `js/vendor/peerjs.min.js` is PeerJS 1.5.5 (MIT licence, see `js/vendor/peerjs-LICENSE`).
 
+Open pages and installed apps update themselves after a release (`js/ui/update.js`), but never during a game.
+
 `img/preview.jpg` is the picture shown when the link is shared; its tags are in `index.html`.
