@@ -59,7 +59,7 @@ export const rulerArt = (home, colour, label = '') => `<svg class="ruler-art" vi
 
 const GROUND = '<path class="line" d="M2 54H118"/>';
 const ear = (x, y, h, lean = 0) => `<g transform="translate(${x} ${y}) rotate(${lean})"><path class="line thick" d="M0 0V-${h}"/>${range(4).map((i) => `<ellipse class="metal edge" cx="-3" cy="${-h + 13 - i * 4.5}" rx="2" ry="3.6" transform="rotate(-28 -3 ${-h + 13 - i * 4.5})"/><ellipse class="metal edge" cx="3" cy="${-h + 13 - i * 4.5}" rx="2" ry="3.6" transform="rotate(28 3 ${-h + 13 - i * 4.5})"/>`).join('')}<ellipse class="metal edge" cx="0" cy="${-h - 5}" rx="2" ry="4"/></g>`;
-const cedar = (x, y, h) => `<g transform="translate(${x} ${y}) scale(${h / 50})"><path class="wood" d="M-2.5 0L-1.5 -46H1.5L2.5 0Z"/><path class="leaf" d="M0 -54Q3 -47 11 -44Q4 -42 0 -43Q-4 -42 -11 -44Q-3 -47 0 -54ZM0 -43Q6 -34 18 -31Q8 -28 0 -30Q-8 -28 -18 -31Q-6 -34 0 -43ZM0 -30Q8 -20 24 -16Q10 -12 0 -15Q-10 -12 -24 -16Q-8 -20 0 -30Z"/></g>`;
+export const cedar = (x, y, h) => `<g transform="translate(${x} ${y}) scale(${h / 50})"><path class="wood" d="M-2.5 0L-1.5 -46H1.5L2.5 0Z"/><path class="leaf" d="M0 -54Q3 -47 11 -44Q4 -42 0 -43Q-4 -42 -11 -44Q-3 -47 0 -54ZM0 -43Q6 -34 18 -31Q8 -28 0 -30Q-8 -28 -18 -31Q-6 -34 0 -43ZM0 -30Q8 -20 24 -16Q10 -12 0 -15Q-10 -12 -24 -16Q-8 -20 0 -30Z"/></g>`;
 const horse = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="fig" d="M0 40Q2 22 14 12L17 4L21 9Q30 11 36 21L44 30Q45 36 39 37Q33 36 30 31Q25 32 24 40Z"/><path class="hair" d="M0 40Q-3 20 12 9L17 12Q8 20 7 40Z"/><path class="fig" d="M15 8L14 1L19 6Z"/><path class="ribbon" d="M20 9Q20 0 13 -5Q21 -9 26 -3Q29 3 24 10Z"/><path class="line" d="M22 8Q23 0 18 -4"/><path class="line thick" d="M22 10L25 32M25 21L39 27M25 21L14 26"/><circle class="metal edge" cx="25" cy="21" r="2.6"/><ellipse class="ink" cx="29" cy="17.5" rx="1.9" ry="1.4"/><circle class="ink" cx="41" cy="32" r="1"/></g>`;
 const scales = (d, id) => `<path class="stone" d="${d}"/><path d="${d}" fill="url(#art-scales)"/>`;
 
@@ -95,16 +95,16 @@ const LAMASSU = `
   <g transform="translate(104 8) scale(.95)">${HAIR}${FACE}${LONG_BEARD}${LIPS}${EAR}${EYE}<path class="hat" d="M39 36L41 12H67L69 35Q54 31 39 36Z"/><path class="band" d="M40.5 16L41 10H67L67.5 16Z"/><path class="metal" d="${range(6).map((i) => `M${41.5 + i * 4.3} 10L${43.6 + i * 4.3} 4L${45.7 + i * 4.3} 10Z`).join('')}"/><path class="metal edge" d="M40 34Q58 34 70 21Q68 33 58 36Q48 38 40 34ZM40.5 28Q56 28 68 16Q66 26 57 30Q48 32 40.5 28Z"/></g>`;
 const DISC = `${range(7).map((i) => `<path class="feather" d="M60 30L${108 + i * 0} ${f1(14 + i * 5)}Q${112 - i * 4} ${f1(20 + i * 5)} ${104 - i * 6} ${f1(22 + i * 5)}Z"/><path class="feather" d="M60 30L12 ${f1(14 + i * 5)}Q${8 + i * 4} ${f1(20 + i * 5)} ${16 + i * 6} ${f1(22 + i * 5)}Z"/>`).join('')}<path class="feather" d="M50 36L42 58Q60 64 78 58L70 36Z"/><path class="line" d="M54 40L50 58M60 42V60M66 40L70 58"/><circle class="metal edge" cx="60" cy="28" r="15"/>${rosette(60, 28, 12, 'var(--a-fig)', 'var(--a-line)', 12)}`;
 
-const palm = (x, y, h) => `<g transform="translate(${x} ${y})"><path class="wood" d="M-3 0Q-1 ${-h / 2} -2 ${-h}H2Q3 ${-h / 2} 4 0Z"/><g transform="translate(0 ${-h})">${[-100, -68, -36, 0, 36, 68, 100].map((a) => `<path class="leaf" d="M0 2Q-5 -14 0 -28Q5 -14 0 2Z" transform="rotate(${a})"/>`).join('')}<circle class="metal" cx="-4" cy="4" r="3"/><circle class="metal" cx="4" cy="4" r="3"/></g></g>`;
+export const palm = (x, y, h) => `<g transform="translate(${x} ${y})"><path class="wood" d="M-3 0Q-1 ${-h / 2} -2 ${-h}H2Q3 ${-h / 2} 4 0Z"/><g transform="translate(0 ${-h})">${[-100, -68, -36, 0, 36, 68, 100].map((a) => `<path class="leaf" d="M0 2Q-5 -14 0 -28Q5 -14 0 2Z" transform="rotate(${a})"/>`).join('')}<circle class="metal" cx="-4" cy="4" r="3"/><circle class="metal" cx="4" cy="4" r="3"/></g></g>`;
 /** A wall topped with the stepped battlements of the Assyrian palaces. */
-function wall(x, y, w, h, cls, m = 18) {
+export function wall(x, y, w, h, cls, m = 18) {
   const n = Math.round(w / m);
   const s = w / n;
   let d = `M${x} ${y + h}V${y}`;
   for (let i = 0; i < n; i++) d += `h${f1(s * 0.15)}v-4h${f1(s * 0.15)}v-4h${f1(s * 0.15)}v-4h${f1(s * 0.1)}v4h${f1(s * 0.15)}v4h${f1(s * 0.15)}v4H${f1(x + s * (i + 1))}`;
   return `<path class="${cls}" d="${d}V${y + h}Z"/>`;
 }
-const arch = (x, y, w, h) => `<path class="ink" d="M${x} ${y}V${y - h + w / 2}A${w / 2} ${w / 2} 0 0 1 ${x + w} ${y - h + w / 2}V${y}Z"/>`;
+export const arch = (x, y, w, h) => `<path class="ink" d="M${x} ${y}V${y - h + w / 2}A${w / 2} ${w / 2} 0 0 1 ${x + w} ${y - h + w / 2}V${y}Z"/>`;
 function skyline() {
   const base = 190;
   const zig = range(5).map((i) => wall(980 + i * 26, base - 34 - i * 27, 270 - i * 52, 34, i % 2 ? 'w2' : 'w1', 14)).join('');
