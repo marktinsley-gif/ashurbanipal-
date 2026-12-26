@@ -2,7 +2,7 @@
 // Everything is redrawn from the current state on each change.
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
-import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACES, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
+import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
 import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, optionsFor, pairChoices } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID } from '../engine/techs.js';
@@ -18,6 +18,7 @@ import { installCards, lastMove, showCards } from './pictures.js';
 import { annals, installAnnals } from './annals.js';
 import { closeOpening, opening } from './eras.js';
 import { hall, hallPage, installHall, remember } from './hall.js';
+import { exploring, installHome, overview, tour } from './home.js';
 import { installLands, landPanel } from './lands.js';
 import { installRules, rules } from './rules.js';
 import { library } from './library.js';
@@ -142,16 +143,13 @@ const pchip = (i) => `<i class="pchip" style="background:${PLAYER_COLOURS[i]}"><
 /** The small drawing helpers that panels.js shares. */
 const H = { esc: (x) => esc(x), goodChip, pchip, portrait, seatLabel, disc: discArt, emblem: (id, n) => emblem(id, n), actionIcon: (k) => actionIcon(k) };
 
+/** Under a zoomed map: the way back, and the region's picture and story. */
+const zoomedIn = (s) => `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>${landPanel(s, app.zoom, H)}`;
+
 // ------------------------------------------------------------------ home
 
 function renderHome() {
-  const tabs = [
-    ['play', 'Play against computers'],
-    ['online', 'Play with friends'],
-    ['settings', 'Placeholder numbers'],
-    ['hall', 'Hall of kings'],
-    ['rules', 'Rules'],
-  ];
+  const tab = (id, label) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`;
   const resume = load().game5;
   let body = '';
   if (app.tab === 'play') {
@@ -187,11 +185,11 @@ function renderHome() {
     body = rules(app.settings, H);
   }
   return `
-  <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>
+  <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650&nbsp;BC.</p>${nameArt()}</div>${skylineArt()}</header>
   <main class="home">
-    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>${landPanel(null, app.zoom, H)}` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">${PLACES.length} real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Stars are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
-    <section class="panel">
-      <nav class="tabs" role="tablist">${tabs.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`).join('')}</nav>
+    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${exploring(app.zoom) ? zoomedIn(null) : tour(H)}</section>
+    <section class="panel">${overview(app.settings)}
+      <nav class="tabs home-tabs" role="tablist">${tab('play', 'Play against computers')}${tab('online', 'Play with friends')}${tab('rules', 'Rules')}<span><button type="button" id="to-tour">Map tour</button>${tab('hall', 'Hall of kings')}${tab('settings', 'Test settings')}</span></nav>
       ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
       ${body}
     </section>
@@ -509,7 +507,7 @@ function renderStatus() {
 }
 
 function renderMap(s, { targets = { spots: new Set(), links: new Set() }, selected = null, region = null } = {}) {
-  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom, fresh: newMoves(s, me()), regions: regionCounts(s) })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>${landPanel(s, app.zoom, H)}` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}${s?.schedule.length ? '<p class="map-key"><span><i class="n">3</i>each player’s buildings, leader first</span><span><i class="gd"></i>scores this era</span></p>' : ''}</section>`;
+  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom, fresh: newMoves(s, me()), regions: regionCounts(s) })}${app.zoom ? zoomedIn(s) : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}${s?.schedule.length ? '<p class="map-key"><span><i class="n">3</i>each player’s buildings, leader first</span><span><i class="gd"></i>scores this era</span></p>' : ''}</section>`;
 }
 
 function renderDraft(s) {
@@ -592,7 +590,10 @@ function renderGame() {
 
 // ------------------------------------------------------------------ render and events
 
+let lastScreen = app.screen;
 function render() {
+  if (app.screen !== lastScreen) app.zoom = null; // a tour of the map doesn't carry over into a game
+  lastScreen = app.screen;
   const root = $('#app');
   const now = viewState();
   const starting = Boolean(now && document.querySelector('.draft') && !drafting(now));
@@ -924,6 +925,7 @@ installCards();
 installLands(render);
 installAnnals(viewState, H);
 installHall(hall, H);
+installHome((region) => { app.zoom = region; render(); }, () => { app.tab = 'play'; render(); });
 document.addEventListener('click', (e) => {
   if (e.target.id === 'eo-ok') { closeOpening(); render(); }
 });

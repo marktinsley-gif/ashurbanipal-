@@ -41,7 +41,7 @@ export const SETTING_LABELS = {
 
 // Each [[name]] is a picture drawn by js/ui/rules.js.
 export const RULES_HTML = `<h3>The game in brief</h3>
-<p>You are one of the great rulers of the Near East around 650 BC. Over six eras you build farms, workshops, mines and stables in real towns across six regions, link them with roads, sea lanes and river routes, and trade in each region's market. The player with the most points at the end wins. Points come from:</p>
+<p>You are one of the great rulers of the Near East around 650 BC. Over six eras you build farms, workshops, mines and stables in towns across six regions, link them with roads, sea lanes and river routes, and trade in each region's market. The player with the most points at the end wins. Points come from:</p>
 <ul>
 <li><b>Majorities:</b> having the most buildings in the regions scored at the end of each era.</li>
 <li><b>Buildings:</b> every building scores as soon as you build it, by its type and level.</li>
@@ -125,4 +125,4 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 <h3>Rulers</h3>
 <p>Each player is one of six rulers, chosen at the start. Your ruler's home region scores double majority points for you (except Ashurbanipal), and you get your ruler's power:</p>
 [[rulers]]
-<p class="muted">All numbers are placeholders: change them under “Placeholder numbers”. Inflation is off but can be switched back on there.</p>`;
+<p class="muted">All numbers are placeholders: change them under “Test settings” on the start page. Inflation is off but can be switched back on there.</p>`;
