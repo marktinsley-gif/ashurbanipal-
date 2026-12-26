@@ -49,28 +49,22 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 <li><b>Technology tiles:</b> some give points, and the rest make your other actions stronger.</li>
 </ul>
 
+<h3>Regions, goods and dice</h3>
+<p>There are six regions and six goods. Each good is made by its own type of building. Each die number stands for one region and one type of building:</p>
+[[dice]]
+<p>You use dice in pairs. When you build, one die picks the building and the other picks the region, and you choose which is which. For example, a 3 and a 5 can mean either of these:</p>
+[[pair]]
+<p>Other actions read their two dice more simply, as the next section shows.</p>
+<p class="muted small">Regions are numbered west to east across the map. Each number pairs a region with the building that suits it least, so the only build that needs a double is a region's weakest one.</p>
+
 [[turn]]
 
 <h3>How the game runs</h3>
 [[eras]]
-<p><b>Setup.</b> Each player chooses a ruler, starting with the last player in turn order and going backwards (see Rulers, below). Everyone starts with 20 silver (Psamtik and Baal 28) and is already present in all six capitals, which hold the markets.</p>
-<p><b>Eras and rounds.</b> The game lasts 6 eras of 3 rounds. In each round every player takes one turn, in order. At the end of each era two regions score majorities. The full scoring order is shown on the table from the first turn.</p>
+<p><b>Setup.</b> Each player chooses a ruler, starting with the last player in turn order and going backwards (see Rulers, below). Everyone starts with 20 silver, except for two rulers: Psamtik of Egypt and Baal of Phoenicia start with 28. Every player is already present in all six capitals, which hold the markets.</p>
+<p><b>Eras, rounds and actions.</b> The game lasts 6 eras, and each era has 3 rounds. In each round every player takes one turn, in order, and each turn is two actions. So you take 18 turns, or 36 actions, in the whole game. At the end of each era two regions score majorities. The full scoring order is shown on the table from the first turn.</p>
 <p><b>Your board.</b> You have six building types, each a column of 8 levels that you climb one level at a time, starting at level 1. Completing a <b>row</b> (the same level in all six columns) earns a technology tile.</p>
 [[row]]
-
-<h3>The dice</h3>
-<p>Roll 4 dice and add the <b>shared die</b> handed on by the player before you. Take <b>two actions</b>, each using two of the dice. Of the dice you don't use, you choose one to hand on as the next player's shared die.</p>
-<p>Every die number stands for both a building type and a region:</p>
-[[dice]]
-<p class="muted small">Regions are numbered west to east across the map. Each number pairs a region with the building that suits it least, so the only build that needs a double is a region's weakest one.</p>
-<p>The actions, each explained below:</p>
-<ul>
-<li><b>Build:</b> one die picks the building type, the other the region.</li>
-<li><b>Connect:</b> one die picks the region; the other can show anything.</li>
-<li><b>Produce:</b> one die picks the region; the other can show anything.</li>
-<li><b>Develop:</b> the two dice name two building types to move up your board without building.</li>
-<li><b>Take 4 silver</b> with any two dice.</li>
-</ul>
 
 <h3>Connections and tolls</h3>
 <p>Most actions need you to be <b>connected</b> to a place: there must be a path of built connections to it from one of your buildings or from any capital. The connections on the path don't have to be yours, but each of another player's that you use gives its owner a <b>toll</b>: 1 point for a road, 2 for a sea lane or river route.</p>
@@ -103,12 +97,21 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 [[develop]]
 
 <h3>Technology tiles</h3>
-<p>Completing a row lets you take any technology tile still available. There is one of each, so it's a race.</p>
+<p>Completing a row of buildings lets you take any technology tile still available. There is one of each, so it's a race.</p>
 [[tiles]]
 
 <h3>End of era scoring</h3>
-<p>At the end of each era two regions score. In each, the players with the most buildings there win points: 8, 4, 2 and 0 in the era's first region, and 4, 2, 0 and 0 in its second. You need at least one building in a region to score there. Ashurbanipal wins every tie. Other ties are broken by the number of your connections touching the region; players still tied share the points of their places, rounded down. Each player's ruler's <b>home region</b> scores double for them, except Ashurbanipal's.</p>
+<p>At the end of each era two regions score. In each, the players with the most buildings there win points: 8, 4, 2 and 0 in the era's first region, and 4, 2, 0 and 0 in its second. You need at least one building in a region to score there.</p>
 [[majority]]
+<ul>
+<li><b>Ties:</b> the tied player with more connections touching the region comes first. Players who are still tied share the points of their places, rounded down.</li>
+<li><b>Home region:</b> when your ruler's home region scores, your points there are doubled.</li>
+</ul>
+<p><b>The exception is Ashurbanipal</b>, in two ways:</p>
+<ul>
+<li>Ashurbanipal wins every tie, in any region, before connections are counted.</li>
+<li>Ashurbanipal's home region, Assyria, does not score double.</li>
+</ul>
 <p>An era's second region is the next era's first. The order is random, except that the first two regions are never a player's home region, so nobody's home scores before the end of era 2.</p>
 
 <h3>End of game scoring</h3>
