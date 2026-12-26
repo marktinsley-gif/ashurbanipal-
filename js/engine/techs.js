@@ -8,6 +8,7 @@ const GOOD_UNIT = { G: 'sack of grain', T: 'bale of textiles', I: 'bar of iron',
 export const TECH_GROUPS = [
   { id: 'dice', name: 'Dice' },
   { id: 'points', name: 'Points' },
+  { id: 'silver', name: 'Silver' },
   { id: 'discount', name: 'Building discounts' },
   { id: 'boost', name: 'Production boosts' },
   { id: 'connect', name: 'Connections' },
@@ -22,6 +23,8 @@ export const TECHS = [
   { id: 'pts4', group: 'points', name: 'Royal favour (4)', text: 'Score 4 points now.', points: 4 },
   { id: 'pts3', group: 'points', name: 'Royal favour (3)', text: 'Score 3 points now.', points: 3 },
   { id: 'pts2', group: 'points', name: 'Royal favour (2)', text: 'Score 2 points now.', points: 2 },
+  // One-time silver, to help a player out of a pinch early on (Mark, 2026-12-26: 6, 8, 10 and 12).
+  ...[12, 10, 8, 6].map((n) => ({ id: 'sv' + n, group: 'silver', name: `Tribute (${n})`, text: `Gain ${n} silver now.`, silver: n })),
   ...GOODS.map((g) => ({ id: 'd' + g, group: 'discount', good: g, name: `${BUILDING_NAMES[g]} builders`, text: `Your ${BUILDING_NAMES[g].toLowerCase().replace(/s?$/, 's')} need one fewer good (so level 1 and 2 ones are free).` })),
   ...GOODS.map((g) => ({ id: 'x' + g, group: 'boost', good: g, name: `${GOOD_NAMES[g]} trade`, text: `+1 silver for each ${GOOD_UNIT[g]} your buildings sell.` })),
   { id: 'dual', group: 'connect', name: 'Road gangs', text: 'When you connect, you may build a second connection in the other die’s region (paid in full).' },

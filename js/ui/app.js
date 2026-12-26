@@ -3,7 +3,7 @@
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
-import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, optionsFor, pairChoices } from '../engine/game.js';
+import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, turnOrder } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
@@ -64,15 +64,16 @@ const REBALANCED = {
   4: ['buildingPoints', 'pointsByType'], // 92 spaces
   5: ['tyreSilver'], // two more sea lanes
   6: [], // dice rolled at the end of a turn: older games, solo or hosted, can't be replayed
+  7: [], // shuffled order of play and Tribute tiles: older games can't be replayed
 };
-const RULES_VERSION = 6;
+const RULES_VERSION = 7;
 function migrate() {
   const old = load();
   const from = old.rules ?? 0;
   if (from >= RULES_VERSION) return;
   const stale = new Set(Object.entries(REBALANCED).flatMap(([v, keys]) => (Number(v) > from ? keys : [])));
   const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !stale.has(k)));
-  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, game5: null, hosted: null });
+  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, game5: null, game6: null, hosted: null });
 }
 migrate();
 
@@ -159,7 +160,7 @@ const zoomedIn = (s) => `<div class="zoom-bar"><button class="zoom-out" id="zoom
 
 function renderHome() {
   const tab = (id, label) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`;
-  const { game6: resume, hosted } = load();
+  const { game7: resume, hosted } = load();
   let body = '';
   if (app.tab === 'play') {
     body = `
@@ -325,7 +326,7 @@ function nextHand(s) {
   const i = me();
   const hand = Number.isInteger(i) ? s.players[i]?.hand : null;
   if (!hand?.length) return '';
-  const from = s.players[(i + s.players.length - 1) % s.players.length];
+  const from = s.players[prevPlayer(s, i)];
   return `<div class="next-hand"><h3>Your dice for your next turn</h3><div class="dice${justRolled(s, i) ? ' rolled' : ''}">${hand
     .map((v) => `<div class="die" aria-label="Die showing ${v}">${dieFace(v)}<span class="dlab"><span class="dl">${goodChip(goodOf(v))}<b>${esc(SHORT[goodOf(v)])}</b></span><span class="dl">${esc(REGIONS[v - 1].name)}</span></span></div>`)
     .join('')}</div><p class="muted small">Plus the shared die ${esc(from.name)} passes you.</p></div>`;
@@ -384,7 +385,7 @@ function renderTurnPanel(s) {
     return `<section class="turn"><h2>Road gangs: a second connection</h2>${renderOptions(s)}${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}</section>`;
   }
   if (p.type === 'pass') {
-    return `<section class="turn"><h2>Pass a die on</h2><p>Choose the die ${esc(s.players[(p.player + 1) % s.players.length].name)} gets as their shared die.${s.players[(p.player + 1) % s.players.length].hand?.length ? ` Their dice: ${s.players[(p.player + 1) % s.players.length].hand.map((v) => regionDie(v, 22)).join('')}` : ''}</p><div class="dice">${s.dice
+    return `<section class="turn"><h2>Pass a die on</h2><p>Choose the die ${esc(s.players[nextPlayer(s, p.player)].name)} gets as their shared die.${s.players[nextPlayer(s, p.player)].hand?.length ? ` Their dice: ${s.players[nextPlayer(s, p.player)].hand.map((v) => regionDie(v, 22)).join('')}` : ''}</p><div class="dice">${s.dice
       .map((d, i) => (d.used ? '' : `<button class="die" data-pass="${i}">${dieFace(d.v)}<span class="dlab"><b>${d.v}</b></span></button>`))
       .join('')}</div></section>`;
   }
@@ -561,9 +562,7 @@ function renderDraft(s) {
   const who = s.players[p.player];
   const title = mine ? (p.type === 'ruler' ? 'Choose your ruler' : 'Choose your starting tile') : `${pchip(p.player)} ${esc(who.name)} is choosing…`;
   const owner = (home) => s.players.findIndex((q) => q.home === home);
-  const n = s.players.length;
-  const picks = s.players
-    .map((_, k) => ((s.first ?? 0) + n - 1 - k) % n) // the last player in turn order picks first
+  const picks = [...turnOrder(s)].reverse() // the last player in turn order picks first
     .map((i) => ({ q: s.players[i], i }))
     .map(({ q, i }) => `<li class="${i === p.player ? 'now' : ''}">${pchip(i)} <b>${esc(q.name)}</b> <span class="muted small">${seatLabel(s, i)}</span><span class="pick">${q.home ? `${esc(RULER_BY_HOME[q.home].name)} of ${esc(REGION_BY_ID[q.home].name)}` : i === p.player ? 'choosing' : 'to come'}</span></li>`)
     .join('');
@@ -666,7 +665,7 @@ function onChange() {
     app.ctl = app.table;
     app.screen = 'game';
   }
-  if (app.ctl instanceof GameController && !app.online) store({ game6: app.ctl.save() }); // game6: dice rolled at the end of a turn (2026-12-26)
+  if (app.ctl instanceof GameController && !app.online) store({ game7: app.ctl.save() }); // game7: shuffled order of play and Tribute tiles (2026-12-26)
   if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: app.ctl.isOver ? null : { ...app.ctl.save(), table: app.table.saveData() } });
   // A choice made before the state moved on no longer applies.
   const s = viewState();
@@ -866,7 +865,7 @@ document.addEventListener('click', (e) => {
       invite(true);
       return;
     case 'resume':
-      startLocal(load().game6);
+      startLocal(load().game7);
       return;
     case 'reset-settings':
       app.settings = mergeSettings(null);

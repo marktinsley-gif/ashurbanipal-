@@ -93,21 +93,30 @@ export function createGame(setup) {
     log: [],
     lastScoring: null,
   };
-  // A random player goes first (Mark, 2026-12-26), so the host or the person playing computers doesn't always start.
+  // The order of play is shuffled (Mark, 2026-12-26), so the host or the person playing computers
+  // doesn't always start, and the same player doesn't always hand you your shared die.
   const n = state.players.length;
-  state.first = settings.randomFirst === false ? 0 : nextInt(rng, n);
+  state.order = settings.randomOrder === false ? state.players.map((_, i) => i) : shuffle(state.players.map((_, i) => i), rng);
+  state.first = state.order[0];
   state.turn = state.first;
-  log(state, null, `${state.players[state.first].name} goes first.`);
+  log(state, null, `Order of play: ${state.order.map((i) => state.players[i].name).join(', ')}.`);
   if (!later) logFirstEra(state);
   if (settings.rulers) {
     // Rulers are drafted in reverse player order: the last player picks first.
-    state.pending = { type: 'ruler', player: (state.first + n - 1) % n, options: RULERS.map((r) => r.home) };
+    state.pending = { type: 'ruler', player: state.order[n - 1], options: RULERS.map((r) => r.home) };
     return state;
   }
-  state.players.forEach((_, k) => rollHand(state, (state.first + k) % n));
+  turnOrder(state).forEach((i) => rollHand(state, i));
   startTurn(state);
   return state;
 }
+
+/** The players' indices in order of play (games saved before 2026-12-26 go 0, 1, 2...). */
+export const turnOrder = (state) => state.order ?? state.players.map((_, i) => (i + (state.first ?? 0)) % state.players.length);
+/** Who plays after player i, and so gets the die they hand on. */
+export const nextPlayer = (state, i) => { const o = turnOrder(state); return o[(o.indexOf(i) + 1) % o.length]; };
+/** Who plays before player i, and so hands them their shared die. */
+export const prevPlayer = (state, i) => { const o = turnOrder(state); return o[(o.indexOf(i) + o.length - 1) % o.length]; };
 
 /** Each era scores two regions; an era's second region is the next era's first. */
 function scheduleFrom(order, settings) {
@@ -133,7 +142,7 @@ function beginPlay(state) {
     logFirstEra(state);
   }
   // Everyone rolls their dice for their first turn, in turn order.
-  state.players.forEach((_, k) => rollHand(state, ((state.first ?? 0) + k) % state.players.length));
+  turnOrder(state).forEach((i) => rollHand(state, i));
   startTurn(state);
 }
 
@@ -536,7 +545,7 @@ export function applyAction(prev, action) {
     log(state, player, `${p.name} is ${r.name} of ${REGION_BY_ID[r.home].name}: ${r.text}`);
     const left = pending.options.filter((h) => h !== r.home);
     const n = state.players.length;
-    const next = player !== (state.first ?? 0) ? { type: 'ruler', player: (player + n - 1) % n, options: left } : null;
+    const next = player !== turnOrder(state)[0] ? { type: 'ruler', player: prevPlayer(state, player), options: left } : null;
     if (r.power === 'tyre') p.silver = state.settings.tyreSilver; // Baal starts richer (Mark, 2026-12-25)
     if (r.power === 'nile4') p.silver = state.settings.egyptSilver; // so does Psamtik (2026-12-26)
     if (r.power === 'nile4') {
@@ -565,6 +574,7 @@ export function applyAction(prev, action) {
     p.techs.push(action.tech);
     p.techLog.push({ era: state.era, round: state.round, src: pending.src ?? 'row' });
     const tech = TECH_BY_ID[action.tech];
+    if (tech.silver) p.silver += tech.silver;
     if (tech.points) {
       p.points += tech.points;
       p.from.techs = (p.from.techs ?? 0) + tech.points;
@@ -878,8 +888,8 @@ function inflate(state) {
 function endTurn(state) {
   const n = state.players.length;
   rollHand(state, state.turn);
-  state.turn = (state.turn + 1) % n;
-  if (state.turn === (state.first ?? 0)) {
+  state.turn = nextPlayer(state, state.turn);
+  if (state.turn === turnOrder(state)[0]) {
     state.round++;
     if (state.round >= state.settings.roundsPerEra) {
       scoreEra(state);

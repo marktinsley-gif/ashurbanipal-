@@ -4,7 +4,7 @@
 
 import { GOODS, LINKS, PLACE_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
+import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
 import { nextFloat } from '../engine/rng.js';
 import { TUNED } from './tuned.js';
 
@@ -252,6 +252,7 @@ function rawTechValue(state, player, id) {
   if (id === 'nudge') return 2 + 5 * left;
   if (id === 'reroll') return 1.5 + 4 * left;
   if (t.points) return t.points * (0.4 + 0.6 * (1 - left)); // better saved for late in the game
+  if (t.silver) return t.silver * silverValue(state, player); // worth most when silver is short
   if (t.group === 'discount') return (8 - p.board[t.good]) * 0.8 * left + 0.5;
   if (t.group === 'boost') {
     let out = 0;
@@ -349,7 +350,7 @@ function candidates(state, player, style, leftCtx = null) {
 /** How much the next player would like to be handed a die showing `d`: their best build it opens. */
 function dieValueFor(state, player, d, memo) {
   if (memo.has(d)) return memo.get(d);
-  const who = (player + 1) % state.players.length;
+  const who = nextPlayer(state, player);
   const good = goodOf(d);
   const region = regionOf(d);
   let best = 0;

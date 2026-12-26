@@ -2,7 +2,7 @@
 // region dice, player cards, the era track, market prices, new moves on the map and final scores.
 import { GOODS, GOOD_NAMES, BUILDING_NAMES, REGIONS, REGION_BY_ID } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
-import { LEVELS, homeFactor, presence, routeLeaders } from '../engine/game.js';
+import { LEVELS, homeFactor, presence, routeLeaders, turnOrder } from '../engine/game.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { GOOD_COLOURS, PLAYER_COLOURS } from './board.js';
 import { iconSvg } from './icons.js';
@@ -40,6 +40,8 @@ const EMBLEMS = {
   cheaproad: `<path d="M22 8H38L50 52H10Z" fill="${CREAM}" stroke="${INK}" stroke-width="1.6"/><path d="M27 8.5L24 20H36L33 8.5M23 24L20.5 34H39.5L37 24M19.5 38L16 51.5H44L40.5 38" fill="none" stroke="${INK}" stroke-width="1.6"/>${badge('−1')}`,
   borrow: `${[0, 1].map((i) => `<rect x="${i ? 26 : 8}" y="${i ? 26 : 14}" width="26" height="19" rx="9.5" transform="rotate(32 ${i ? 39 : 21} ${i ? 35.5 : 23.5})" fill="none" stroke="${INK}" stroke-width="9"/><rect x="${i ? 26 : 8}" y="${i ? 26 : 14}" width="26" height="19" rx="9.5" transform="rotate(32 ${i ? 39 : 21} ${i ? 35.5 : 23.5})" fill="none" stroke="${i ? GOLD : CREAM}" stroke-width="5.5"/>`).join('')}`,
 };
+// Tribute: a stack of silver rings, as silver was weighed, not coined (2026-12-26).
+for (const n of [6, 8, 10, 12]) EMBLEMS[`sv${n}`] = `${[0, 1, 2].map((k) => `<ellipse cx="26" cy="${40 - k * 9}" rx="17" ry="6.5" fill="#dfe5e8" stroke="${INK}" stroke-width="1.8"/><ellipse cx="26" cy="${40 - k * 9}" rx="8" ry="2.8" fill="#0f5a66" stroke="${INK}" stroke-width="1.2"/>`).join('')}<circle cx="47" cy="47" r="12.5" fill="${GOLD}" stroke="${INK}" stroke-width="2"/><text x="47" y="52.5" class="emb-t"${n > 9 ? ' style="font-size:13px"' : ''}>${n}</text>`;
 for (const n of [2, 3, 4, 5]) EMBLEMS[`pts${n}`] = `${petals(30, 30, 25)}<circle cx="30" cy="30" r="12.5" fill="${GOLD}" stroke="${INK}" stroke-width="1.6"/><text x="30" y="37" class="emb-t emb-n">${n}</text>`;
 for (const g of GOODS) { EMBLEMS['d' + g] = big(g) + badge('−1'); EMBLEMS['x' + g] = big(g) + coinBadge; }
 
@@ -50,7 +52,8 @@ export const emblem = (id, size = 60) => `<svg class="emblem" viewBox="0 0 60 60
 export function playerCards(s, h) {
   const route = routeLeaders(s);
   const top = Math.max(...s.players.map((p) => p.points));
-  return `<section class="players pcards">${s.players.map((p, i) => {
+  // Cards in order of play (shuffled each game, 2026-12-26).
+  return `<section class="players pcards">${turnOrder(s).map((i) => [s.players[i], i]).map(([p, i]) => {
     const lead = route.leaders.includes(i);
     const r = p.home ? RULER_BY_HOME[p.home] : null;
     return `<article class="pl pcard${s.pending?.player === i ? ' active' : ''}" style="--pc:${PLAYER_COLOURS[i]}">

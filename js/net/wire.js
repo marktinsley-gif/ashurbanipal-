@@ -5,7 +5,7 @@
 import { mergeSettings } from '../engine/settings.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
 
-export const PROTOCOL = 14; // 14: dice rolled at the end of your turn and shown to all (2026-12-26)
+export const PROTOCOL = 15; // 15: shuffled order of play; Tribute tiles (2026-12-26)
 export const PRESENCE_LIMIT = 4096;
 export const ROOM_PREFIX = 'assyria-';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -43,7 +43,7 @@ export function packState(s) {
     pr: REGION_IDS.map((r) => GOODS.map((g) => s.prices[r][g])),
     sc: s.schedule.map((e) => e.primary + e.secondary).join(''),
     pl: s.players.map((p) => [p.silver, p.points, GOODS.map((g) => p.board[g]), p.rows, p.techs, [p.from.eras, p.from.tolls, p.from.buildings, p.from.route ?? 0, p.from.techs ?? 0, p.from.forge ?? 0], GOODS.map((g) => (p.skipped?.[g] ?? []).reduce((m, l) => m | (1 << l), 0)), (p.rowsDone ?? []).reduce((m, l) => m | (1 << l), 0), p.home ?? '', (p.hand ?? []).join('')]),
-    t: [s.era, s.round, s.turn, s.shared, s.acted, s.phase === 'over' ? 1 : 0, s.first ?? 0],
+    t: [s.era, s.round, s.turn, s.shared, s.acted, s.phase === 'over' ? 1 : 0, (s.order ?? []).join('')],
     d: s.dice.map((d) => d.v * 4 + (d.shared ? 1 : 0) + (d.used ? 2 : 0)),
     up: s.usedPowers,
     ra: s.raidEra ?? {},
@@ -88,7 +88,7 @@ export function unpackState(p, seats, log) {
     era: p.t[0],
     round: p.t[1],
     turn: p.t[2],
-    first: Number.isInteger(p.t[6]) ? p.t[6] : 0,
+    ...(typeof p.t[6] === 'string' && p.t[6].length === p.pl.length ? { order: [...p.t[6]].map(Number), first: Number(p.t[6][0]) } : { first: 0 }),
     shared: p.t[3],
     acted: p.t[4],
     phase: p.t[5] ? 'over' : 'play',
