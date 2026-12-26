@@ -17,7 +17,7 @@ import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skyl
 import { installCards, lastMove, showCards } from './pictures.js';
 import { installQuickBar, updateQuickBar } from './quickbar.js';
 import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars, techCard } from './panels.js';
-import { choiceHint, closeEraScene, eraScene, justRolled, moveList, rowRosette, rulerName, stele, victory } from './scenes.js';
+import { choiceHint, closeEraScene, eraScene, justRolled, moveList, regionCounts, rowRosette, rulerName, stele, victory } from './scenes.js';
 
 const KEY = 'assyria-playtest/v2';
 const SHORT = { G: 'Farm', T: 'Weaving', I: 'Forge', H: 'Stables', C: 'Lumber', P: 'Copper', connect: 'Connect', produce: 'Produce' };
@@ -500,7 +500,7 @@ function renderStatus() {
 }
 
 function renderMap(s, { targets = { spots: new Set(), links: new Set() }, selected = null, region = null } = {}) {
-  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom, fresh: newMoves(s, me()) })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>`;
+  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom, fresh: newMoves(s, me()), regions: regionCounts(s) })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}${s?.schedule.length ? '<p class="map-key"><span><i class="n">3</i>each player’s buildings, leader first</span><span><i class="gd"></i>scores this era</span></p>' : ''}</section>`;
 }
 
 function renderDraft(s) {
