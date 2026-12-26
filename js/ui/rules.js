@@ -29,17 +29,18 @@ const act = (art, name, text) => `<li>${sceneArt(art)}<b>${name}</b><span>${text
 const pair = (a, b, art) => `<div class="gd-pair">${regionDie(a, 40)}${regionDie(b, 40)}<span>${BUILDING_NAMES[GOODS[a - 1]]}<small>in ${REGIONS[b - 1].name}</small></span>${sceneArt(art)}</div>`;
 
 const PICTURES = {
-  turn: (st) => `<h3>A turn in four steps</h3>
-    ${step(1, 'Roll your dice', `<p>You roll ${st.dice} dice and add the shared die from the player before you.</p><div class="gd-dice">${[3, 5, 1, 6].slice(0, st.dice).map((v) => regionDie(v, 40)).join('')}<i>+</i><span class="gd-shared">${regionDie(2, 40)}</span></div>`)}
-    ${step(2, 'Pair them up', `<p>Every number is both a building and a region, so two dice can be read two ways.</p><div class="gd-pairs">${pair(3, 5, 'G')}<em>or</em>${pair(5, 3, 'P')}</div>`)}
-    ${step(3, 'Take two actions, with two dice each', `<ul class="gd-acts">${[
-      act('I', 'Build', 'your next level of that building, in that region'),
-      act('road', 'Connect', 'a road or route touching that region'),
-      act('produce', 'Produce', 'everyone’s buildings there sell their goods'),
-      act('develop', 'Develop', 'skip a level of each building, for iron'),
-      act('income', 'Take silver', `${st.incomeAction} silver, with any two dice`),
+  pair: () => `<div class="gd-pairs">${pair(3, 5, 'G')}<em>or</em>${pair(5, 3, 'P')}</div>`,
+
+  turn: (st) => `<h3>A turn in three steps</h3>
+    ${step(1, 'Roll your dice', `<p>Roll ${st.dice} dice and add the <b>shared die</b>, handed on by the player before you. (For the first turn of the game, it’s rolled.)</p><div class="gd-dice">${[3, 5, 1, 6].slice(0, st.dice).map((v) => regionDie(v, 40)).join('')}<i>+</i><span class="gd-shared">${regionDie(2, 40)}</span></div>`)}
+    ${step(2, 'Take two actions, using two dice for each', `<p>Choose from these five. You may take the same action twice. The first four are explained in full below.</p><ul class="ru-acts">${[
+      act('I', 'Build', 'One die picks the building, the other the region. Place your next level of that building there.'),
+      act('road', 'Connect', 'One die picks the region; the other can show anything. Build a road or route touching that region.'),
+      act('produce', 'Produce', 'One die picks the region; the other can show anything. Everyone’s buildings there sell their goods.'),
+      act('develop', 'Develop', 'Each die picks a building. Skip a level of each on your board, for iron.'),
+      act('income', 'Take silver', `Any two dice. Take ${st.incomeAction} silver.`),
     ].join('')}</ul>`)}
-    ${step(4, 'Hand one die on', '<p>Choose one unused die. It becomes the next player’s shared die.</p>')}`,
+    ${step(3, 'Hand on your last die', '<p>One die is left over. It becomes the next player’s shared die. If a tile gave you an extra die, you choose which one to hand on.</p>')}`,
 
   eras: (st) => fig(`<ol class="ru-eras">${Array.from({ length: st.eras }, (_, i) => `<li><small>Era ${i + 1}</small><span>${'<i></i>'.repeat(st.roundsPerEra)}</span><b>★</b></li>`).join('')}</ol>`, `Each dot is a round, and each star is when two regions score.`),
 
@@ -53,9 +54,9 @@ const PICTURES = {
 
   buying: (st, h) => fig(`<div class="ru-flow"><span class="ru-price">${h.goodChip('C')}<b>5</b></span><span class="ru-do"><span>You buy ${chips('C', 2, h)}</span><small>pay 5 + 5 = 10 silver</small></span><span class="ru-price up">${h.goodChip('C')}<b>7</b></span></div>`, 'You pay the old price for both, and then the price rises by 1 for each.'),
 
-  buildings: (st, h) => `<ul class="ru-builds">${['T', 'G', 'I', 'C', 'H', 'P'].map((g) => {
+  buildings: (st, h) => `<ul class="ru-builds">${GOODS.map((g, k) => {
     const p = st.pointsByType[g] ?? st.buildingPoints;
-    const top = Math.max(...['T', 'G', 'I', 'C', 'H', 'P'].flatMap((x) => st.pointsByType[x] ?? st.buildingPoints), 1);
+    const top = Math.max(...GOODS.flatMap((x) => st.pointsByType[x] ?? st.buildingPoints), 1);
     const job = {
       T: 'Worth nothing at first, then far more than anything else.',
       G: 'Steady points from level 1.',
@@ -64,29 +65,22 @@ const PICTURES = {
       H: `Levels ${st.stablesFreeRoad.join(', ')} each give a free road to any region you can connect to.`,
       P: `Levels ${st.copperTech.join(', ')} each give a technology tile, without needing a row.`,
     }[g];
-    return `<li>${sceneArt(g)}<div><h4>${h.goodChip(g)}${BUILDING_NAMES[g]}</h4><p>${job}</p><p class="ru-needs">Needs ${st.recipes[g].map((x) => `${h.goodChip(x)} ${GOOD_NAMES[x].toLowerCase()}`).join(' and ')}</p></div>
+    return `<li>${sceneArt(g)}<div><h4>${regionDie(k + 1, 26)}${h.goodChip(g)}${BUILDING_NAMES[g]}</h4><p>${job}</p><p class="ru-needs">Needs ${st.recipes[g].map((x) => `${h.goodChip(x)} ${GOOD_NAMES[x].toLowerCase()}`).join(' and ')}</p></div>
       <ol aria-label="Points for levels 1 to 8">${p.map((n, i) => `<li title="Level ${i + 1}"><b>${n}</b><i style="height:${Math.max(2, Math.round((n / top) * 44))}px"></i><small>${i + 1}</small></li>`).join('')}</ol></li>`;
   }).join('')}</ul><p class="muted small">The bars show the points each level scores when you build it.</p>`,
 
   connections: (st, h) => {
     const cost = (c) => `${c.silver} silver ${c.goods.map((g) => `+ ${h.goodChip(g)}`).join(' ')}`;
-    return `<ul class="gd-acts three">${[['road', 'Road', st.landCost, st.tollLand], ['sea', 'Sea lane', st.seaCost, st.tollSea], ['river', 'River route', st.seaCost, st.tollSea]].map(([a, n, c, t]) => act(a, n, `${cost(c)}<br>toll ${points(t)}`)).join('')}</ul>`;
+    return `<ul class="gd-acts">${[['road', 'Road', st.landCost, st.tollLand], ['sea', 'Sea lane', st.seaCost, st.tollSea], ['river', 'River route', st.seaCost, st.tollSea]].map(([a, n, c, t]) => act(a, n, `${cost(c)}<br>toll ${points(t)}`)).join('')}</ul>`;
   },
 
   produce: (st, h) => fig(`<div class="ru-flow"><span class="ru-price">${h.goodChip('G')}<b>6</b></span><span class="ru-do"><span>${h.pchip(0)}You sell ${chips('G', 2, h)} <b>+12 silver</b></span><span>${h.pchip(1)}Red sells ${chips('G', 1, h)} <b>+6 silver</b></span></span><span class="ru-price down">${h.goodChip('G')}<b>3</b></span></div>`, 'Everyone sells at 6. Three grain were sold, so the price then falls by 3.'),
 
   develop: (st, h) => fig(`<div class="ru-dev"><span class="built">${h.goodChip('H')}<small>Level 1, built</small></span><span class="skip">Skipped<small>Level 2, for 1 ${h.goodChip('I')}</small></span><span class="next">${h.goodChip('H')}<small>Level 3, build this next</small></span></div>`),
 
-  tiles: () => `<ul class="ru-tiles">${TECH_GROUPS.map((g) => {
-    const text = {
-      dice: 'Set, turn or re-roll a die once per turn, or roll an extra die each turn.',
-      points: `Score ${TECHS.filter((t) => t.points).map((t) => t.points).join(', ').replace(/, (\d+)$/, ' or $1')} points when you take the tile.`,
-      discount: 'One for each building. It needs one fewer good, so its level 1 and 2 buildings need none.',
-      boost: 'One for each good. Get 1 more silver for each of that good your buildings sell.',
-      connect: 'Build a second connection in the other die’s region (paid in full), build sea lanes and river routes, need one fewer good for connections, or count one other player’s connection as yours for longest route.',
-    }[g.id];
-    return `<li><b>${g.name}</b><span class="ru-emb">${TECHS.filter((t) => t.group === g.id).map((t) => emblem(t.id, 42)).join('')}</span><p>${text}</p></li>`;
-  }).join('')}</ul>`,
+  // Points tiles come last: they are the least interesting.
+  tiles: () => [...TECH_GROUPS.filter((g) => g.id !== 'points'), ...TECH_GROUPS.filter((g) => g.id === 'points')].map((g) => `<h4 class="ru-group">${g.name}</h4>
+    <ul class="ru-tiles">${TECHS.filter((t) => t.group === g.id).map((t) => `<li>${emblem(t.id, 42)}<div><b>${t.name}</b><p>${t.text}</p></div></li>`).join('')}</ul>`).join(''),
 
   majority: (st) => {
     const have = [['Blue', BLUE, 4], ['Red', RED, 3], ['Black', BLACK, 2], ['White', WHITE, 1]];
