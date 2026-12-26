@@ -85,7 +85,7 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 [[buildings]]
 
 <h3>Connect</h3>
-<p>Build a connection touching the chosen region, from a place you are connected to. A <b>road</b> costs 2 silver and a horse. A <b>sea lane</b> or <b>river route</b> (along the Tigris, Euphrates, Nile and the rivers of Elam) costs 3 silver and cedar, and needs the Phoenician pilots tile. Other players pay you tolls whenever they use your connections.</p>
+<p>Build a connection touching the chosen region, from a place you are connected to. A <b>road</b> costs 2 silver and 1 horse. A <b>sea lane</b> or <b>river route</b> (along the Tigris, Euphrates, Nile and the rivers of Elam) costs 3 silver and just 1 cedar, and needs the Phoenician pilots tile. The price is the same however long the connection is. Other players pay you tolls whenever they use your connections.</p>
 [[connections]]
 
 <h3>Produce</h3>
@@ -93,8 +93,15 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 [[produce]]
 
 <h3>Develop</h3>
-<p>Move up your board without building: skip one level of each of the two building types on your dice, or two levels of one type with a double. You may develop just one of them. Each level skipped costs <b>1 iron</b>, bought at the cheapest market you are connected to. A skipped level never goes on the map, so it gives no points, output, majority presence or job (no free road, no copper tile), but it <b>counts towards completing a row</b>.</p>
+<p>Skip early levels on your board, so that you reach the stronger ones sooner. Each of your two dice names a building type, and the regions on them don't matter. You skip the <b>next level</b> of each type, so the building you place after that is one level higher.</p>
 [[develop]]
+<ul>
+<li><b>Two different dice:</b> skip one level of both types, or of just one of them.</li>
+<li><b>A double:</b> skip one or two levels of that type.</li>
+<li><b>Cost:</b> 1 iron for each level you skip, bought at the cheapest market you are connected to. Tolls apply as usual.</li>
+<li><b>What you give up:</b> a skipped level never goes on the map. It scores no points, makes no goods, doesn't count for majorities, and gives no free road or technology tile of its own.</li>
+<li><b>What you keep:</b> it still counts towards completing a row.</li>
+</ul>
 
 <h3>Technology tiles</h3>
 <p>Completing a row of buildings lets you take any technology tile still available. There is one of each, so it's a race.</p>
@@ -124,5 +131,4 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 
 <h3>Rulers</h3>
 <p>Each player is one of six rulers, chosen at the start. Your ruler's home region scores double majority points for you (except Ashurbanipal), and you get your ruler's power:</p>
-[[rulers]]
-<p class="muted">All numbers are placeholders: change them under “Test settings” on the start page. Inflation is off but can be switched back on there.</p>`;
+[[rulers]]`;

@@ -37,7 +37,7 @@ const PICTURES = {
       act('I', 'Build', 'One die picks the building, the other the region. Place your next level of that building there.'),
       act('road', 'Connect', 'One die picks the region; the other can show anything. Build a road or route touching that region.'),
       act('produce', 'Produce', 'One die picks the region; the other can show anything. Everyone’s buildings there sell their goods.'),
-      act('develop', 'Develop', 'Each die picks a building. Skip a level of each on your board, for iron.'),
+      act('develop', 'Develop', 'Each die picks a building. Skip its next level, for 1 iron, to reach the stronger levels sooner.'),
       act('income', 'Take silver', `Any two dice. Take ${st.incomeAction} silver.`),
     ].join('')}</ul>`)}
     ${step(3, 'Hand on your last die', '<p>One die is left over. It becomes the next player’s shared die. If a tile gave you an extra die, you choose which one to hand on.</p>')}`,
@@ -70,13 +70,17 @@ const PICTURES = {
   }).join('')}</ul><p class="muted small">The bars show the points each level scores when you build it.</p>`,
 
   connections: (st, h) => {
-    const cost = (c) => `${c.silver} silver ${c.goods.map((g) => `+ ${h.goodChip(g)}`).join(' ')}`;
+    const cost = (c) => `${c.silver} silver ${c.goods.map((g) => `+ 1 ${h.goodChip(g)}`).join(' ')}`;
     return `<ul class="gd-acts">${[['road', 'Road', st.landCost, st.tollLand], ['sea', 'Sea lane', st.seaCost, st.tollSea], ['river', 'River route', st.seaCost, st.tollSea]].map(([a, n, c, t]) => act(a, n, `${cost(c)}<br>toll ${points(t)}`)).join('')}</ul>`;
   },
 
   produce: (st, h) => fig(`<div class="ru-flow"><span class="ru-price">${h.goodChip('G')}<b>6</b></span><span class="ru-do"><span>${h.pchip(0)}You sell ${chips('G', 2, h)} <b>+12 silver</b></span><span>${h.pchip(1)}Red sells ${chips('G', 1, h)} <b>+6 silver</b></span></span><span class="ru-price down">${h.goodChip('G')}<b>3</b></span></div>`, 'Everyone sells at 6. Three grain were sold, so the price then falls by 3.'),
 
-  develop: (st, h) => fig(`<div class="ru-dev"><span class="built">${h.goodChip('H')}<small>Level 1, built</small></span><span class="skip">Skipped<small>Level 2, for 1 ${h.goodChip('I')}</small></span><span class="next">${h.goodChip('H')}<small>Level 3, build this next</small></span></div>`),
+  develop: (st, h) => {
+    const row = (die, g, cells) => `<div class="ru-dev"><b>${regionDie(die, 34)}<span>${h.goodChip(g)} ${BUILDING_NAMES[g]}</span></b>${cells.map(([cls, text], i) => `<span class="${cls}">Level ${i + 1}<small>${text}</small></span>`).join('')}</div>`;
+    const skip = ['skip', `skipped, for 1 ${h.goodChip('I')}`];
+    return fig(`${row(2, 'H', [['built', 'already built'], skip, ['next', 'build this next']])}${row(5, 'P', [skip, ['next', 'build this next'], ['later', 'later']])}`, 'For example, with a 2 and a 5 you skip a level of stables and a level of copper mine, for 2 iron.');
+  },
 
   // Points tiles come last: they are the least interesting.
   tiles: () => [...TECH_GROUPS.filter((g) => g.id !== 'points'), ...TECH_GROUPS.filter((g) => g.id === 'points')].map((g) => `<h4 class="ru-group">${g.name}</h4>
