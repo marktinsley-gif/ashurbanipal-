@@ -15,6 +15,7 @@ import { RULES_HTML, SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars, techCard } from './panels.js';
+import { choiceHint, closeEraScene, eraScene, justRolled, moveList, stele } from './scenes.js';
 
 const KEY = 'assyria-playtest/v2';
 const SHORT = { G: 'Farm', T: 'Weaving', I: 'Forge', H: 'Stables', C: 'Lumber', P: 'Copper', connect: 'Connect', produce: 'Produce' };
@@ -127,7 +128,7 @@ const brand = () => `<b class="brand">Ashurbanipal’s world</b>${nameArt()}`;
 const pchip = (i) => `<i class="pchip" style="background:${PLAYER_COLOURS[i]}"></i>`;
 
 /** The small drawing helpers that panels.js shares. */
-const H = { esc: (x) => esc(x), goodChip, pchip, portrait, seatLabel, disc: discArt };
+const H = { esc: (x) => esc(x), goodChip, pchip, portrait, seatLabel, disc: discArt, emblem: (id, n) => emblem(id, n), actionIcon: (k) => actionIcon(k) };
 
 // ------------------------------------------------------------------ home
 
@@ -257,7 +258,7 @@ const dieFace = (v) => regionDie(v, 48);
 
 function renderDice(s, mine) {
   const sel = app.sel;
-  return `<div class="dice">${s.dice
+  return `<div class="dice${justRolled(s) ? ' rolled' : ''}">${s.dice
     .map((d, i) => {
       const c = sel.choice;
       const role = c ? (c.r === i ? 'region' : c.a === i ? (c.kind === 'build' ? 'building' : 'any') : '') : sel.a === i || sel.r === i ? 'chosen' : '';
@@ -349,7 +350,7 @@ function renderTurnPanel(s) {
   } else if (!sel.choice) {
     const choices = pairChoices(s, sel.a, sel.r);
     step = `<p class="hint">What do these two dice do?</p><div class="choices">${choices
-      .map((c, k) => `<button data-choice="${k}" class="choice">${c.kind === 'build' ? goodChip(c.good) : actionIcon(c.kind)}<span><b>${c.kind === 'build' ? `Build ${esc(BUILDING_NAMES[c.good].toLowerCase())}` : KIND_NAMES[c.kind]}</b> in ${esc(REGION_BY_ID[c.region].name)}</span></button>`)
+      .map((c, k) => { const hint = choiceHint(s, me(), c); return `<button data-choice="${k}" class="choice${hint.ok ? '' : ' poor'}">${c.kind === 'build' ? goodChip(c.good) : actionIcon(c.kind)}<span><b>${c.kind === 'build' ? `Build ${esc(BUILDING_NAMES[c.good].toLowerCase())}` : KIND_NAMES[c.kind]}</b> in ${esc(REGION_BY_ID[c.region].name)}<small>${hint.text}</small></span>${regionDie(REGIONS.findIndex((r) => r.id === c.region) + 1, 26)}</button>`; })
       .join('')}${renderDevelop(s, sel)}<button id="income" class="choice">${actionIcon('income')}<span>Take ${s.settings.incomeAction} silver instead</span></button></div>`;
   } else {
     step = renderOptions(s);
@@ -473,11 +474,6 @@ function renderBoardPanel(s) {
   </section>`;
 }
 
-function renderLog(s) {
-  const lines = s.log.slice(-60).reverse();
-  return `<section class="log"><h2>What happened</h2><ol>${lines.map((l) => `<li class="${l.k}">${l.p !== null && l.p !== undefined ? pchip(l.p) : ''}${esc(l.t)}</li>`).join('')}</ol></section>`;
-}
-
 function renderResults(s) {
   const r = s.result;
   if (!r || !app.showResults) return '';
@@ -518,7 +514,7 @@ function renderDraft(s) {
   const cards = RULERS.map((r) => {
     const by = owner(r.home);
     const open = mine && p.type === 'ruler' && by < 0;
-    return `<button class="tech${by >= 0 ? ' taken' : ''} with-art" ${open ? `data-ruler="${r.home}"` : 'disabled'}>${portrait(r.home, 'face-art')}<b><i class="rsw" style="background:${REGION_BY_ID[r.home].colour}"></i> ${esc(r.name)} of ${esc(REGION_BY_ID[r.home].name)}</b><span><i>${esc(r.title)}.</i> ${esc(r.text)}</span>${by >= 0 ? `<small>${pchip(by)} ${esc(s.players[by].name)}</small>` : ''}</button>`;
+    return stele(r, { by, s, attrs: open ? `data-ruler="${r.home}"` : 'disabled' }, H);
   }).join('');
   return `
   <header class="bar">
@@ -533,7 +529,7 @@ function renderDraft(s) {
       <p class="muted small">The last player picks first. Your home region scores double majority points for you, and you get your ruler’s power. The game starts once everyone has a ruler${s.schedule.length ? '' : ', and the scoring order is drawn then'}.</p>
       <ol class="picks">${picks}</ol>
     </section>
-    ${mine && p.type === 'tech' ? renderTurnPanel(s) : `<section class="panel"><div class="techs">${cards}</div></section>`}
+    ${mine && p.type === 'tech' ? renderTurnPanel(s) : `<section class="panel"><div class="steles">${cards}</div></section>`}
     ${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}
     <button id="draft-map" aria-expanded="${app.draftMap}">${app.draftMap ? 'Hide the map' : 'Look at the map'}</button>
     ${app.draftMap ? renderMap(s) : ''}
@@ -572,10 +568,10 @@ function renderGame() {
       ${playerCards(s, H)}
       ${marketTable(s, app.sel.choice?.region ?? null, H)}
       ${eraTrack(s, H)}
-      ${renderLog(s)}
+      ${moveList(s, H)}
     </aside>
   </main>
-  ${renderResults(s)}`;
+  ${renderResults(s)}${eraScene(s, H)}`;
 }
 
 // ------------------------------------------------------------------ render and events
@@ -715,6 +711,11 @@ document.addEventListener('click', (e) => {
   if (d.tab) {
     app.tab = d.tab;
     app.error = '';
+    render();
+    return;
+  }
+  if (el.id === 'era-ok') {
+    closeEraScene();
     render();
     return;
   }
