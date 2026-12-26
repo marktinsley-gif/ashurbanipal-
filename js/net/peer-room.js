@@ -14,6 +14,10 @@ const PREFIX = 'ashurbanipal-playtest-';
 // misses several in a row connects again.
 const BEAT_MS = 4000;
 const MISSED_BEATS = 3;
+// A friend silent this long counts as gone. Long enough that glancing at another app or locking the
+// phone for a moment doesn't hand their seat to the computer. Counted in the host's own beats, not by the
+// clock: if the host's device sleeps, its friends haven't gone anywhere.
+const SILENT_BEATS = 60000 / BEAT_MS;
 
 function peerOptions() {
   const opt = { debug: 0 };
@@ -95,8 +99,15 @@ async function hostRoom(Peer, id) {
   const connChanged = emitter();
   let up = true;
 
+  const silent = new Map(); // friend peer id -> beats since their last one, once they send beats
   const beat = setInterval(() => {
     for (const c of conns.values()) if (c.open) c.send({ t: 'beat' });
+    // A phone that is switched off or loses its signal may never close its connection, so a friend
+    // whose beats stop for a minute counts as gone, and the computer stands in (Mark, 2026-12-26).
+    for (const [pid, n] of [...silent]) {
+      if (n < SILENT_BEATS) silent.set(pid, n + 1);
+      else drop(pid);
+    }
   }, BEAT_MS);
 
   const list = () => [[me, mine], ...[...shared].filter(([pid]) => conns.get(pid)?.open)];
@@ -109,14 +120,25 @@ async function hostRoom(Peer, id) {
     peersChanged.emit();
   };
 
+  const drop = (pid) => {
+    const c = conns.get(pid);
+    silent.delete(pid);
+    if (!c) return;
+    conns.delete(pid);
+    shared.delete(pid);
+    c.close();
+    changed();
+  };
   peer.on('connection', (conn) => {
     conn.on('open', () => {
       conns.get(conn.peer)?.close();
       conns.set(conn.peer, conn);
+      silent.delete(conn.peer);
       shared.set(conn.peer, shared.get(conn.peer) ?? {});
       changed();
     });
     conn.on('data', (msg) => {
+      if (conns.get(conn.peer) === conn && msg?.t === 'beat') silent.set(conn.peer, 0);
       if (!msg || typeof msg !== 'object' || msg.t !== 'p' || !msg.d || typeof msg.d !== 'object') return;
       shared.set(conn.peer, { ...(shared.get(conn.peer) ?? {}), ...msg.d });
       changed();
@@ -125,6 +147,7 @@ async function hostRoom(Peer, id) {
       if (conns.get(conn.peer) !== conn) return;
       conns.delete(conn.peer);
       shared.delete(conn.peer);
+      silent.delete(conn.peer);
       changed();
     };
     conn.on('close', gone);
@@ -191,6 +214,7 @@ async function guestRoom(Peer, hostId) {
     c.on('data', (msg) => {
       if (conn !== c) return;
       if (msg?.t === 'beat' || missed !== null) missed = 0;
+      if (msg?.t === 'beat' && c.open) c.send({ t: 'beat' }); // so the host knows this friend is still here
       if (!msg || msg.t !== 'all' || !Array.isArray(msg.list)) return;
       others = msg.list.filter((e) => Array.isArray(e) && e[0] !== me && e[1] && typeof e[1] === 'object');
       peersChanged.emit();
