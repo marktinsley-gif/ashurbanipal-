@@ -1024,7 +1024,7 @@ installCards();
 installLands(render);
 installAnnals(viewState, H);
 installHall(hall, H);
-installFeedback(viewState, H);
+installFeedback(viewState, me, H);
 installInstall(() => { if (app.screen === 'home') render(); });
 installHome((region) => { app.zoom = region; render(); }, () => { app.tab = 'play'; render(); });
 document.addEventListener('click', (e) => {
