@@ -1,7 +1,7 @@
 // Scenes and hints: the ruler steles, what each action offers, the end of an era and the list of moves.
 import { GOODS, BUILDING_NAMES, REGIONS, REGION_BY_ID } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
-import { homeFactor, majorityPoints, optionsFor } from '../engine/game.js';
+import { homeFactor, majorityPoints, optionsFor, presence } from '../engine/game.js';
 import { TECHS } from '../engine/techs.js';
 import { rosette, skylineArt } from './art.js';
 import { PLAYER_COLOURS } from './board.js';
@@ -57,6 +57,18 @@ export function justRolled(s) {
 
 /** Points a region would pay each player if the era ended now, with home regions doubled. */
 export const projected = (s, rid, table) => majorityPoints(s, rid, table).map((n, i) => (s.players[i].home === rid ? n * homeFactor(s, i) : n));
+
+/** For the map: every player's buildings in each region, whoever leads first, and whether the region scores this era. */
+export function regionCounts(s) {
+  if (!s?.schedule.length) return null;
+  const e = s.phase === 'over' ? null : s.schedule[s.era];
+  return Object.fromEntries(REGIONS.map((r) => {
+    // Well separated values give the order the majority rules would, ties and all.
+    const worth = majorityPoints(s, r.id, [1e6, 1e4, 1e2, 1]);
+    const counts = presence(s, r.id).map(({ player, buildings }) => ({ player, buildings })).sort((a, b) => worth[b.player] - worth[a.player] || a.player - b.player);
+    return [r.id, { counts, scoring: e?.primary === r.id || e?.secondary === r.id }];
+  }));
+}
 
 // ------------------------------------------------------------------ end of an era
 

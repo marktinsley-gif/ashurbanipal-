@@ -137,5 +137,5 @@
 .cap-mark { stroke: #f2bd3a; stroke-width: 2.4; }
 .cap-star { fill: #fff6dc; }
 /* Region names: cream on a dark plate edged in the region's colour, readable over any ground. */
-.region-plate { fill: #0a2b33; stroke-width: 2.5; }
-:root .region-label { font-size: 26px; fill: #fbf4df; stroke: none; }
+.region-plate { fill: #0a2b33; stroke-width: 2; }
+:root .region-label { font-size: 19.5px; letter-spacing: .5px; fill: #fbf4df; stroke: none; }

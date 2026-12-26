@@ -75,7 +75,7 @@ const curve = (pts) => {
 // The width each name is set to, so it fits its plate in any font.
 const REGION_NAME_WIDTH = { AS: 86, BA: 121, EG: 71, EL: 59, PH: 120, UR: 82 };
 // Each region's die and name, on open land clear of towns, roads, rivers and the sea.
-const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [146, 698], EL: [993, 460], PH: [408, 505], UR: [630, 34] };
+const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [161, 583], EL: [993, 460], PH: [408, 505], UR: [630, 34] };
 
 // Sea lanes that would run along a neighbouring one bow out to sea instead (negative: the other way).
 const SEA_BENDS = { 'byblos|sais': -50, 'sidon|pelusium': -95 };
@@ -99,6 +99,22 @@ function capitalMark(x, y, colour) {
 function pips(v) {
   const at = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[v];
   return at.map((k) => { const cx = -17 + 8 + ((k - 1) % 3) * 9, cy = -29 + 8 + Math.floor((k - 1) / 3) * 9; return `<circle cx="${cx}" cy="${cy}" r="3" fill="#fff"/>`; }).join('');
+}
+
+// How far right each name plate may reach before it meets a town, the sea or the map's edge.
+const TAG_LIMIT = { AS: 751, BA: 689, EG: 325, EL: 1090, PH: 584, UR: 766 };
+const TAG_SCALE = 0.75; // names are drawn at three quarters of REGION_NAME_WIDTH
+/** A region's die and name, then one disc for each player with their number of buildings there (Mark, 2026-12-26). */
+function regionTag(r, i, info, zoom) {
+  const [x, y] = REGION_LABELS[r.id];
+  const nameWidth = REGION_NAME_WIDTH[r.id] * TAG_SCALE;
+  const counts = info?.counts ?? [];
+  const width = nameWidth + 42 + (counts.length ? counts.length * 19 + 8 : 0);
+  const discs = counts.map(({ player, buildings }, k) => {
+    const cx = (nameWidth + 36.5 + k * 19).toFixed(1);
+    return `<g class="rt-num${buildings ? '' : ' rt-zero'}"><circle cx="${cx}" cy="0" r="8.5" fill="${PLAYER_COLOURS[player]}"/><text x="${cx}" y="4.7" style="fill:${player === 3 ? '#212121' : '#fff'}">${buildings}</text></g>`;
+  }).join('');
+  return `<g class="region-tag"${zoom} transform="translate(${Math.min(x, TAG_LIMIT[r.id] - width + 15).toFixed(0)},${y - 12})"><rect class="region-plate${info?.scoring ? ' rt-now' : ''}" x="-15" y="-15" width="${width.toFixed(0)}" height="30" rx="7" stroke="${r.colour}"/><g transform="translate(0,9) scale(${TAG_SCALE * 0.94})"><rect x="-17" y="-29" width="34" height="34" rx="7" fill="${r.colour}"/>${pips(i + 1)}</g><text class="region-label" x="19" y="7" textLength="${nameWidth.toFixed(0)}" lengthAdjust="spacingAndGlyphs">${esc(r.name)}</text>${discs}</g>`;
 }
 
 /** Convex hull of points (monotone chain). */
@@ -147,7 +163,7 @@ export function renderBoard(state, opts = {}) {
   for (const d of RIVER_PATHS.full) out.push(`<path class="river" d="${d}"/>`);
 
   const alongRiver = (i, id, at, name) => `<path id="${id}" d="${RIVER_PATHS.full[i]}" fill="none"/><text class="mn-river" dy="-6"><textPath href="#${id}" startOffset="${at}%">${name}</textPath></text>`;
-  out.push(`<g class="map-names" pointer-events="none">${SEA_NAMES}${alongRiver(3, 'rn-e', 37, 'Euphrates')}${alongRiver(4, 'rn-t', 69, 'Tigris')}</g>`);
+  out.push(`<g class="map-names" pointer-events="none">${SEA_NAMES}${alongRiver(3, 'rn-e', 5, 'Euphrates')}${alongRiver(4, 'rn-t', 72, 'Tigris')}</g>`);
 
   // Region areas: a shaded, padded outline round each region's towns, with
   // the region's die number beside its name.
@@ -156,10 +172,7 @@ export function renderBoard(state, opts = {}) {
     const d = hull.map(([x, y], j) => `${j ? 'L' : 'M'}${x},${y}`).join('') + 'Z';
     out.push(`<path class="region-area" d="${d}" fill="${r.colour}" stroke="${r.colour}"${zAttr(r.id)}><title>${esc(r.name)}${zoomable ? ': click to zoom in' : ''}</title></path>`);
   });
-  REGIONS.forEach((r, i) => {
-    const [x, y] = REGION_LABELS[r.id];
-    out.push(`<g class="region-tag"${zAttr(r.id)} transform="translate(${x},${y})"><rect class="region-plate" x="-20" y="-32" width="${REGION_NAME_WIDTH[r.id] + 54}" height="40" rx="9" stroke="${r.colour}"/><rect x="-17" y="-29" width="34" height="34" rx="7" fill="${r.colour}"/>${pips(i + 1)}<text class="region-label" x="24" y="-3" textLength="${REGION_NAME_WIDTH[r.id]}" lengthAdjust="spacingAndGlyphs">${esc(r.name)}</text></g>`);
-  });
+  REGIONS.forEach((r, i) => out.push(regionTag(r, i, opts.regions?.[r.id], zAttr(r.id))));
 
   // Connections.
   for (const l of LINKS) {
