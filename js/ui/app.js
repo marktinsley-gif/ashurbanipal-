@@ -16,6 +16,8 @@ import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 import { installCards, lastMove, showCards } from './pictures.js';
 import { annals, installAnnals } from './annals.js';
+import { closeOpening, opening } from './eras.js';
+import { hall, hallPage, installHall, remember } from './hall.js';
 import { installLands, landPanel } from './lands.js';
 import { installRules, rules } from './rules.js';
 import { library } from './library.js';
@@ -147,6 +149,7 @@ function renderHome() {
     ['play', 'Play against computers'],
     ['online', 'Play with friends'],
     ['settings', 'Placeholder numbers'],
+    ['hall', 'Hall of kings'],
     ['rules', 'Rules'],
   ];
   const resume = load().game5;
@@ -176,6 +179,8 @@ function renderHome() {
         <label>Table code <input id="join-code" value="${esc(app.joinCode)}" maxlength="7" autocomplete="off" placeholder="e.g. K7QXM" style="text-transform:uppercase"></label>
         <button type="submit" ${avail ? '' : 'disabled'}>Join a table</button>
       </form>`;
+  } else if (app.tab === 'hall') {
+    body = hallPage(hall(), H);
   } else if (app.tab === 'settings') {
     body = renderSettingsForm();
   } else {
@@ -548,7 +553,7 @@ function renderDraft(s) {
 function renderGame() {
   const s = viewState();
   if (!s) return `<main class="panel"><p>Loading the table…</p></main>`;
-  if (drafting(s)) return renderDraft(s);
+  if (drafting(s)) { opening(s, true, H); return renderDraft(s); }
   const targets = { spots: new Set(), links: new Set() };
   let region = null;
   if (myTurn() && ((s.pending.type === 'turn' && app.sel.choice && !app.sel.power) || s.pending.type === 'connect2' || s.pending.type === 'freeroad')) {
@@ -582,7 +587,7 @@ function renderGame() {
       ${moveList(s, H)}
     </aside>
   </main>
-  ${renderResults(s)}${eraScene(s, H)}`;
+  ${renderResults(s)}${eraScene(s, H)}${opening(s, false, H)}`;
 }
 
 // ------------------------------------------------------------------ render and events
@@ -600,6 +605,7 @@ function render() {
   const side2 = document.querySelector('.side');
   if (side2) side2.scrollTop = scroll;
   if (starting) window.scrollTo(0, 0);
+  if (now?.result) remember(now);
   showMotion(app.screen === 'game' ? now : null);
   playSounds(app.screen === 'game' ? now : null, me(), app.sound);
   updateQuickBar(app.screen === 'game' ? now : null, me());
@@ -916,7 +922,11 @@ installArt();
 installQuickBar();
 installCards();
 installLands(render);
-installAnnals(viewState, PLAYER_COLOURS, H);
+installAnnals(viewState, H);
+installHall(hall, H);
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'eo-ok') { closeOpening(); render(); }
+});
 installRules(() => viewState()?.settings ?? app.settings, H);
 installSound(() => app.sound);
 render();

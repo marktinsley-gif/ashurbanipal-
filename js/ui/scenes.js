@@ -6,6 +6,8 @@ import { TECHS } from '../engine/techs.js';
 import { rosette, skylineArt } from './art.js';
 import { PLAYER_COLOURS } from './board.js';
 import { regionDie } from './panels.js';
+import { eraLands } from './eras.js';
+import { procession } from './procession.js';
 
 export const rulerName = (p) => RULER_BY_HOME[p.home]?.name ?? '';
 export const dieOf = (id) => REGIONS.findIndex((r) => r.id === id) + 1;
@@ -93,7 +95,7 @@ export function eraScene(s, h) {
     <div class="es-head">${h.disc()}<h2 id="era-h">Era ${n} ends</h2></div>
     <div class="es-regions">${part(e.primary, 'first')}${part(e.secondary, 'second')}</div>
     <p class="es-order"><b>Standings</b>${order.map((i) => `<span>${h.pchip(i)}${h.esc(s.players[i].name)} <b>${s.players[i].points}</b></span>`).join('')}</p>
-    ${next ? `<p class="es-next">Era ${n + 1} scores ${regionDie(dieOf(next.primary), 24)}<b>${REGION_BY_ID[next.primary].name}</b> and ${regionDie(dieOf(next.secondary), 24)}<b>${REGION_BY_ID[next.secondary].name}</b></p>` : ''}
+    ${next ? `<h3 class="eo-next">Era ${n + 1} begins</h3>${eraLands(s, n, h)}` : ''}
     <div class="buttons"><button class="primary" id="era-ok">Carry on</button></div></div></div>`;
 }
 
@@ -135,5 +137,5 @@ export function victory(s, h) {
   const w = s.players[s.result.ranking[0]];
   const r = RULER_BY_HOME[w.home];
   return `<div class="victory">${skylineArt()}<div class="v-face">${h.portrait(w.home, 'v-port')}</div>
-    <h2 id="res-h">${h.esc(w.name)} wins</h2><p>${r ? `${h.esc(r.name)}${r.name.includes(' of ') ? '' : ` of ${REGION_BY_ID[w.home].name}`} is the greatest ruler of the age` : ''}</p></div>`;
+    <h2 id="res-h">${h.esc(w.name)} wins</h2><p>${r ? `${h.esc(r.name)}${r.name.includes(' of ') ? '' : ` of ${REGION_BY_ID[w.home].name}`} is the greatest ruler of the age` : ''}</p>${procession(s)}</div>`;
 }

@@ -1,0 +1,15 @@
+/* era openings */
+.eo-lands { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 4px; } .eo-land { background: var(--cell); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; } .eo-land > div { padding: 8px 12px 10px; } .eo-land small { color: var(--muted); font-size: 14px; } .eo-land h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 400 23px 'Marcellus', serif; } .eo-land p { margin: 5px 0 0; }
+.eo-pts { display: flex; gap: 16px; } .eo-pts span { display: inline-flex; align-items: baseline; gap: 5px; color: var(--muted); } .eo-pts b { font: 400 25px/1 'Marcellus', serif; font-variant-numeric: lining-nums; color: light-dark(#8a5f00, #f0c44c); } .eo-n { white-space: nowrap; margin: 0 8px 0 2px; }
+.eo-next { margin: 16px 0 0; font: 400 24px 'Marcellus', serif; }
+@media (max-width: 600px) { .eo-lands { grid-template-columns: 1fr; } }
+/* hall */
+.hall { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .hall > li { display: grid; grid-template-columns: 84px 1fr; gap: 14px; padding: 12px; background: var(--cell); border: 1px solid var(--line); border-radius: 6px; } .hl-face { width: 84px; height: 84px; } .hall h3 { margin: 0; font: 400 22px/1.15 'Marcellus', serif; } .hall p { margin: 0 0 6px; } .hall small { color: var(--muted); font-size: 14px; }
+.hall ol { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 3px 16px; }
+/* procession */
+.procession { margin-top: 12px; overflow: hidden; } .procession svg:first-child { display: block; width: 100%; height: auto; overflow: visible; } .pr-ground { fill: #d9b872; } .victory .procession p { padding: 8px 14px 0; font-size: 15px; color: #fbf4df; }
+@media (prefers-reduced-motion: no-preference) {
+  .pr-walk { animation: pr-in 7s cubic-bezier(.3, .6, .4, 1) both; } .pr-one { animation: pr-bob .9s ease-in-out 9 alternate; }
+  .pr-foot { transform-box: fill-box; transform-origin: center top; animation: pr-step .9s ease-in-out 9 alternate; } .pr-foot.b { animation-direction: alternate-reverse; }
+}
+@keyframes pr-in { from { transform: translateX(-760px); } } @keyframes pr-bob { to { transform: translateY(-2px); } } @keyframes pr-step { from { transform: translateX(-4px); } to { transform: translateX(4px); } }
