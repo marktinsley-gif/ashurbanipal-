@@ -132,7 +132,7 @@ fieldset { border: 1px solid var(--line); border-radius: 10px; display: grid; ga
 .turn { min-width: 0; background: var(--panel); border: 2px solid var(--gold); border-radius: 12px; padding: 12px 14px; }
 .turn h2 { margin: 0 0 8px; font-size: 20px; }
 .turn h2 small { color: var(--muted); font-family: 'Alegreya Sans', sans-serif; font-size: 14px; }
-.turn .opts, .turn .techs { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.turn .opts { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
 .hint { margin: 8px 0; }
 .dice { display: flex; flex-wrap: wrap; gap: 14px 8px; padding: 12px 10px 6px 0; }
 .die { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 5px 6px; width: 92px; border-radius: 10px; background: light-dark(#faf6ec, #222e4f); }

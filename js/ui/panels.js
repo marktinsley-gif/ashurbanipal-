@@ -44,7 +44,6 @@ for (const n of [2, 3, 4, 5]) EMBLEMS[`pts${n}`] = `${petals(30, 30, 25)}<circle
 for (const g of GOODS) { EMBLEMS['d' + g] = big(g) + badge('−1'); EMBLEMS['x' + g] = big(g) + coinBadge; }
 
 export const emblem = (id, size = 60) => `<svg class="emblem" viewBox="0 0 60 60" width="${size}" height="${size}" role="img" aria-label="${TECH_BY_ID[id].name}"><rect x="1" y="1" width="58" height="58" rx="5" fill="#0f5a66"/><rect x="3.2" y="3.2" width="53.6" height="53.6" rx="3.5" fill="none" stroke="#e9b93c" stroke-width="1.8"/><path d="M4 2.2H56" stroke="#fff" stroke-opacity=".35" stroke-width="1.4"/>${EMBLEMS[id]}</svg>`;
-export const techCard = (id) => `<button class="tech tcard" data-tech="${id}">${emblem(id)}<b>${TECH_BY_ID[id].name}</b><span>${TECH_BY_ID[id].text}</span></button>`;
 
 // ------------------------------------------------------------------ player cards
 

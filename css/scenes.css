@@ -85,3 +85,5 @@
 .map-key { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 0; padding: 7px 12px; font-size: 13px; color: var(--map-muted); } .map-key span { display: inline-flex; align-items: center; }
 .map-key .n { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; border: 1.5px solid #fbf4df; box-shadow: 0 0 0 1px #0a2b33; background: #6d7475; color: #fff; font: 800 12px 'Alegreya Sans', sans-serif; font-variant-numeric: lining-nums; }
 .map-key .gd { width: 26px; height: 13px; margin-right: 8px; border-radius: 4px; background: #0a2b33; border: 2.5px solid #f0c44c; }
+/* your own picture card keeps clear of the map, where the move is shown */
+@media (min-width: 901px) { #action-card { top: auto; bottom: 24px; } }
