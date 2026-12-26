@@ -1,0 +1,12 @@
+/* The start page (js/ui/home.js): overview, buttons and options, then the map tour. On a wide screen the tour sits beside them. */
+.home .panel { order: 1; } .home .map-wrap { order: 2; scroll-margin-top: 8px; }
+@media (min-width: 901px) { :root .home { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); } #to-tour { display: none; } }
+.home-intro { margin-bottom: 16px; font-size: 18px; line-height: 1.45; } .home-intro p { margin: 0 0 8px; } .home-intro .muted { font-size: 16px; }
+.home-tabs { gap: 8px; } .home-tabs > button { flex: 1 1 150px; min-height: 50px; font-weight: 700; } .home-tabs span { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0 18px; } .home-tabs > [data-tab='rules'] { flex-basis: 100%; }
+:root .home-tabs span button { min-height: 40px; padding: 4px 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--gold); } :root .home-tabs span button[aria-selected='true'] { font-weight: 700; text-decoration-thickness: 3px; }
+@media (max-width: 400px) { .home-tabs > button { flex-basis: 120px; padding: 4px 8px; line-height: 1.2; } }
+.home-tour h2 { margin: 0; font: 400 23px/1.2 'Marcellus', serif; }
+.home-tour { padding: 14px 14px 12px; background: var(--panel); color: var(--ink); } .home-tour p { margin: 6px 0 12px; min-height: 5.6em; line-height: 1.4; font-size: 17px; } .home-tour > div { display: flex; align-items: center; justify-content: space-between; } .home-tour > div button { min-width: 92px; } .home-tour span i { display: inline-block; width: 9px; height: 9px; margin: 0 4px; border-radius: 50%; background: var(--line); } .home-tour span i.on { background: #e0aa27; } .ht-good { white-space: nowrap; margin-right: 6px; }
+@media (min-width: 901px) { .home-tour p { min-height: 2.8em; } }
+.home-key { color: var(--map-muted); font-size: 15px; } .home-key summary { cursor: pointer; padding: 12px; } .home-key ul { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 8px; } .home-key li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
+.home-key .hk-all { grid-template-columns: 1fr; line-height: 1.7; } .hk-star { justify-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #9e9d24; color: #fff; border: 2px solid #e0aa27; font-style: normal; } .hk-line { height: 0; border-top: 3px dashed #6d4c33; } .hk-line.sea { border-top: 4px dotted #1f6fa3; } .hk-line.river { border-top: 5px solid #5aa3b0; }

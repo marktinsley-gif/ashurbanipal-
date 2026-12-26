@@ -63,7 +63,6 @@ fieldset { border: 1px solid var(--line); border-radius: 10px; display: grid; ga
 .rules p { margin: 4px 0; }
 .legend { border-collapse: collapse; width: 100%; font-size: 14px; }
 .legend th, .legend td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
-.caption { font-size: 14px; color: var(--muted); margin: 8px 4px 0; }
 .seats { padding-left: 20px; }
 .seats li { margin: 6px 0; }
 
