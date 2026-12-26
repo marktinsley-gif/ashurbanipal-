@@ -80,6 +80,11 @@ const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [146, 698], EL: [993
 // Sea lanes that would run along a neighbouring one bow out to sea instead (negative: the other way).
 const SEA_BENDS = { 'byblos|sais': -50, 'sidon|pelusium': -95 };
 
+/** Names on the water: what the Assyrians called it, with the modern name below. */
+const SEA_NAMES = `<text class="mn-sea" x="150" y="190">THE UPPER SEA</text><text class="mn-gloss" x="150" y="211">Mediterranean</text>
+  <text class="mn-isle" x="166" y="298">Yadnana</text><text class="mn-gloss" x="166" y="315">Cyprus</text>
+  <text class="mn-sea small" x="900" y="763">LOWER SEA</text>`;
+
 /** A capital's marker: an eight-pointed star on a gold-rimmed medallion in the region's colour. */
 function capitalMark(x, y, colour) {
   const points = Array.from({ length: 16 }, (_, i) => {
@@ -140,6 +145,9 @@ export function renderBoard(state, opts = {}) {
   // Each river is a dark bank with lighter water on top. Land, sea and lakes are painted in TERRAIN.
   for (const d of RIVER_PATHS.full) out.push(`<path class="river-bank" d="${d}"/>`);
   for (const d of RIVER_PATHS.full) out.push(`<path class="river" d="${d}"/>`);
+
+  const alongRiver = (i, id, at, name) => `<path id="${id}" d="${RIVER_PATHS.full[i]}" fill="none"/><text class="mn-river" dy="-6"><textPath href="#${id}" startOffset="${at}%">${name}</textPath></text>`;
+  out.push(`<g class="map-names" pointer-events="none">${SEA_NAMES}${alongRiver(3, 'rn-e', 37, 'Euphrates')}${alongRiver(4, 'rn-t', 69, 'Tigris')}</g>`);
 
   // Region areas: a shaded, padded outline round each region's towns, with
   // the region's die number beside its name.
