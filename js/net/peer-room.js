@@ -209,6 +209,7 @@ async function guestRoom(Peer, hostId) {
       if (conn !== c) return;
       clearTimeout(retry);
       c.send({ t: 'p', d: mine });
+      c.send({ t: 'beat' }); // at once, so the host also notices a friend who goes silent straight after joining
       connChanged.emit();
     });
     c.on('data', (msg) => {
