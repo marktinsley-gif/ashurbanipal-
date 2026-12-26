@@ -1,0 +1,85 @@
+/* Side panels and emblems drawn by js/ui/panels.js, loaded after brick.css. */
+.rdie { display: block; flex: none; filter: drop-shadow(0 1px 1px #0005); }
+
+/* tiles */
+.emblem { display: block; flex: none; }
+.emb-t { font: 800 14px 'Alegreya Sans', sans-serif; font-variant-numeric: lining-nums; text-anchor: middle; fill: #0a2b33; } .emb-n { font-size: 20px; }
+.tcard { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 10px 12px; }
+.tcard .emblem { grid-row: 1 / 3; }
+.tcard span { font-size: 15px; line-height: 1.35; }
+:root .pboard .ptechs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
+:root .pboard .ptechs span { display: block; min-height: 52px; padding: 6px 10px 6px 58px; position: relative; font-size: 14px; line-height: 1.3; }
+:root .pboard .ptechs .emblem { position: absolute; left: 6px; top: 6px; }
+
+/* dice */
+:root .dice { gap: 14px 10px; }
+:root .die { padding-top: 10px; }
+:root .die .dlab { justify-items: center; text-align: center; }
+:root .dlab { font-size: 12px; } :root .dlab b { font-size: 13px; }
+
+/* player cards */
+:root .pcards { gap: 8px; }
+.pcard { display: flex; flex-direction: column; gap: 6px; padding: 8px !important; }
+.pc-top { display: flex; align-items: center; gap: 8px; }
+.pc-face { width: 42px; height: 42px; flex: none; }
+.pc-name { flex: 1; line-height: 1.2; } .pc-name b { display: block; overflow-wrap: anywhere; font-size: 15px; } .pc-name span { font-size: 12px; }
+.pc-score { text-align: right; line-height: 1; } .pc-score b { display: block; font: 400 28px/1 'Marcellus', serif; font-variant-numeric: lining-nums; } .pc-score small { font-size: 11px; color: var(--muted); }
+.pc-score.leads b { color: light-dark(#8a5f00, #f0c44c); }
+.pc-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border-block: 1px solid var(--line); padding: 4px 0; }
+.pc-stats div + div { border-left: 1px solid var(--line); }
+.pc-stats div { text-align: center; line-height: 1.15; } .pc-stats dt { font-size: 11px; color: var(--muted); } .pc-stats dd { margin: 0; font-weight: 700; font-size: 16px; font-variant-numeric: lining-nums; } .pc-stats i { font-style: normal; color: light-dark(#8a5f00, #f0c44c); font-size: 13px; margin-left: 2px; }
+.pc-cols { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; } .pc-cols b { display: block; font-variant-numeric: lining-nums; line-height: 1.2; } .pc-cols .gchip { width: 18px; height: 18px; vertical-align: top; }
+.pc-techs { display: flex; flex-wrap: wrap; gap: 4px; }
+.pc-power { font-size: 13px; line-height: 1.35; margin-top: auto; } .pc-power summary { cursor: pointer; color: var(--muted); min-height: 24px; } .pc-power p { margin: 2px 0 0; }
+
+/* era track */
+.et-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; }
+:root .schedule .et-steps li { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 6px 2px 8px; border: 2px solid transparent; border-radius: 6px; text-decoration: none; }
+:root .schedule .et-steps li.now { border-color: var(--gold); background: var(--cell); }
+:root .schedule .et-steps li.done .rdie { opacity: .32; filter: grayscale(.5); }
+.et-now { margin: 10px 0 4px; font-size: 14px; }
+.et-reg { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.et-pts i { font-style: normal; font-weight: 700; display: inline-block; min-width: 24px; text-align: center; margin-left: 3px; border-radius: 4px; background: var(--gold); color: #1d1a16; font-variant-numeric: lining-nums; } .et-pts i + i { opacity: .8; } .et-pts i + i + i { opacity: .6; }
+.et-reg ul { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; }
+.et-reg li { display: grid; grid-template-columns: 128px 1fr 20px; align-items: center; gap: 8px; border: 0 !important; padding: 1px 0 !important; }
+.et-reg li.muted { display: block; }
+.et-reg li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .et-bar { height: 10px; border-radius: 2px; box-shadow: 0 0 0 1px light-dark(#0005, #ffffff73); } .et-reg li b { text-align: right; font-variant-numeric: lining-nums; }
+
+/* market */
+.mshade .rdie { display: inline-block; vertical-align: -5px; filter: none; margin-right: 4px; }
+:root .mshade td { padding: 2px; border-bottom-color: transparent; }
+.mp { position: relative; display: block; padding: 3px 0; border-radius: 4px; font-variant-numeric: lining-nums; font-weight: 700; color: light-dark(#15272b, #f3ead2); background: color-mix(in oklab, light-dark(#d98f2b, #a8621a) var(--heat), light-dark(#f4ecd2, #173e49)); }
+.mp i { position: absolute; left: 25%; right: 25%; bottom: 1px; height: 2.5px; border-radius: 2px; background: light-dark(#0d4a55, #7fd0d6); }
+.mkey { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0 0; } .mkey .mp { min-width: 44px; text-align: center; font-weight: 400; } .mk2 { display: flex; align-items: center; gap: 6px; margin-left: 8px; } .mk2 .mp { min-width: 28px; }
+
+/* new moves */
+.spot-fresh { fill: none; stroke: #ffd84a; stroke-width: 6; filter: drop-shadow(0 0 1px #0a2b33) drop-shadow(0 0 3px #0a2b33); }
+.link-fresh { fill: none; stroke: #ffd84a; stroke-width: 14; stroke-linecap: round; filter: drop-shadow(0 0 1px #0a2b33) drop-shadow(0 0 2px #0a2b33); }
+
+/* results */
+:root .dialog { max-width: 720px; max-height: 96vh; overflow: auto; }
+.rbars { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.rbars li { display: grid; grid-template-columns: 20px 44px 1fr; align-items: center; gap: 8px; } .rb-n { font: 400 22px 'Marcellus', serif; font-variant-numeric: lining-nums; } .rb-face { width: 44px; height: 44px; }
+.rbars p { display: flex; justify-content: space-between; margin: 0 0 2px; } .rb-t { font-size: 18px; font-variant-numeric: lining-nums; }
+.rb-bar { display: flex; height: 20px; border-radius: 3px; overflow: hidden; gap: 1px; } .rb-bar i { font: 700 12px/20px 'Alegreya Sans', sans-serif; font-variant-numeric: lining-nums; text-align: center; color: #fff; min-width: 0; }
+.rb-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 6px 0 12px; } .rb-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+@media (max-width: 600px) { .et-reg li { grid-template-columns: 136px 1fr 20px; } .tcard { padding: 10px; } }
+@media (max-width: 380px) { .pcards { grid-template-columns: 1fr !important; } }
+
+/* whole player board on a phone */
+.sm, .fit-key { display: none; }
+@media (max-width: 760px) {
+  :root .dice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 6px; padding-right: 0; }
+  :root .die { width: auto; padding-inline: 1px; } :root .dlab { font-size: 11px; } :root .dlab b { font-size: 11px; } :root .dl { gap: 2px; } :root .dl .gchip { width: 13px; height: 13px; }
+  :root .die:is(.chosen, .building, .any, .region) { padding-bottom: 13px; }
+  :root .sm { display: inline; } :root .fit-key { display: block; margin: 0 0 6px; } :root .pboard .lg, :root .pboard .job, :root .pboard thead small, :root .pboard .cunei, :root .pboard .scene { display: none; }
+  :root .pboard { padding-inline: 8px; }
+  :root .pboard .scroll { overflow: visible; }
+  :root .pboard table { min-width: 0; border-spacing: 2px; }
+  :root .pboard thead th { font-size: 11px; line-height: 1.15; padding: 0; overflow-wrap: anywhere; } :root .pboard thead .gchip { display: block; width: 20px; height: 20px; margin: 0 auto 2px; }
+  :root .pboard th.lv { width: 16px; padding: 0; } :root .pboard thead th.lv { font-size: 0; } :root .pboard thead th.lv:last-child { width: 24px; }
+  :root .pboard td { padding: 3px 1px; height: 42px; vertical-align: middle; } :root .pboard td .c { gap: 1px; } :root .pboard td .gchip { width: 14px; height: 14px; }
+  :root .pboard td .g { font-size: 11px; white-space: nowrap; font-variant-numeric: lining-nums; } :root .pboard td .perk { font-size: 10px; line-height: 1.05; } :root .pboard td.skipped .sk { font-size: 10px; }
+  :root .pboard td.rowmark { font-size: 14px; }
+}
+:root .pboard td .sm b { margin-right: 3px; }

@@ -172,6 +172,7 @@ export function renderBoard(state, opts = {}) {
       d = `M${a.x},${a.y}L${b.x},${b.y}`;
     }
     const stroke = owner !== null ? ` style="stroke:${PLAYER_COLOURS[owner]}"` : '';
+    if (opts.fresh?.links.has(l.id)) out.push(`<path class="link-fresh" d="${d}"/>`);
     if (owner !== null) out.push(`<path class="link-casing" d="${d}"/>`);
     out.push(`<path class="${cls}" d="${d}"${stroke} data-link="${l.id}"><title>${esc(PLACE_BY_ID[l.a].name)} to ${esc(PLACE_BY_ID[l.b].name)}${l.kind === 'sea' ? ' (sea lane)' : l.kind === 'river' ? ' (river route)' : ''}</title></path>`);
     if (target) out.push(`<path class="link-hit" d="${d}" data-link="${l.id}"/>`);
@@ -197,6 +198,7 @@ export function renderBoard(state, opts = {}) {
     } else {
       out.push(`<circle class="town" cx="${c.x}" cy="${c.y}" r="5.5" fill="${region.colour}"/>`);
     }
+    p.spots.forEach((sid, i) => { if (opts.fresh?.spots.has(sid)) out.push(`<rect class="spot-fresh" x="${sx + i * (size + gap) - 0.5}" y="${sy - 0.5}" width="${size + 1}" height="${size + 1}" rx="3"/>`); });
     p.spots.forEach((sid, i) => {
       const s = SPOTS[sid];
       const x = sx + i * (size + gap);
