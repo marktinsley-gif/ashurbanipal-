@@ -32,7 +32,7 @@ const PICTURES = {
   pair: () => `<div class="gd-pairs">${pair(3, 5, 'G')}<em>or</em>${pair(5, 3, 'P')}</div>`,
 
   turn: (st) => `<h3>A turn in three steps</h3>
-    ${step(1, 'Roll your dice', `<p>Roll ${st.dice} dice and add the <b>shared die</b>, handed on by the player before you. (For the first turn of the game, it’s rolled.)</p><div class="gd-dice">${[3, 5, 1, 6].slice(0, st.dice).map((v) => regionDie(v, 40)).join('')}<i>+</i><span class="gd-shared">${regionDie(2, 40)}</span></div>`)}
+    ${step(1, 'Take your dice', `<p>Take the ${st.dice} dice you rolled at the end of your last turn, and add the <b>shared die</b>, handed on by the player before you. (Before the first turn, everyone rolls their dice, and the first shared die is rolled too.)</p><div class="gd-dice">${[3, 5, 1, 6].slice(0, st.dice).map((v) => regionDie(v, 40)).join('')}<i>+</i><span class="gd-shared">${regionDie(2, 40)}</span></div>`)}
     ${step(2, 'Take two actions, using two dice for each', `<p>Choose from these five. You may take the same action twice. The first four are explained in full below.</p><ul class="ru-acts">${[
       act('I', 'Build', 'One die picks the building, the other the region. Place your next level of that building there.'),
       act('road', 'Connect', 'One die picks the region; the other can show anything. Build a road or route touching that region.'),
@@ -40,7 +40,7 @@ const PICTURES = {
       act('develop', 'Develop', 'Each die picks a building. Skip its next level, for 1 iron, to reach the stronger levels sooner.'),
       act('income', 'Take silver', `Any two dice. Take ${st.incomeAction} silver.`),
     ].join('')}</ul>`)}
-    ${step(3, 'Hand on your last die', '<p>One die is left over. It becomes the next player’s shared die. If a tile gave you an extra die, you choose which one to hand on.</p>')}`,
+    ${step(3, 'Hand on your last die, then roll', '<p>One die is left over. It becomes the next player’s shared die. If a tile gave you an extra die, you choose which one to hand on.</p><p>Then roll your own dice for your next turn and leave them in view. Everyone can see everyone’s dice, so you can plan ahead while others play, and see what the next player could do with the die you hand on.</p>')}`,
 
   eras: (st) => fig(`<ol class="ru-eras">${Array.from({ length: st.eras }, (_, i) => `<li><small>Era ${i + 1}</small><span>${'<i></i>'.repeat(st.roundsPerEra)}</span><b>★</b></li>`).join('')}</ol>`, `Each dot is a round, and each star is when two regions score.`),
 

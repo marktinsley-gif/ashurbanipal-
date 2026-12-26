@@ -1,13 +1,15 @@
 // The rules engine. Pure functions over a plain JSON state, so a game can be
 // saved, replayed exactly and shared between devices.
 //
-// A turn: roll your dice and add the shared die passed on by the player before
-// you. Take two actions, each using two dice:
+// A turn: take your dice, rolled at the end of your last turn (Mark, 2026-12-26:
+// everyone can see them and plan ahead), and add the shared die passed on by the
+// player before you. Take two actions, each using two dice:
 //   - Build: one die picks the building (1 lumber camp, 2 copper mine, 3 forge,
 //     4 weaving house, 5 stables, 6 farm) and the other the region
 //     (1 Assyria ... 6 Urartu);
 //   - Connect or Produce: either die picks the region, the other can be anything.
-// The die left over becomes the next player's shared die.
+// The die left over becomes the next player's shared die. Then you roll your dice
+// for your next turn.
 
 import { GOODS, GOOD_NAMES, BUILDING_NAMES, LINKS, LINKS_AT, PLACES, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS, START_PRICES } from '../data/map.js';
 import { TECHS, TECH_BY_ID } from './techs.js';
@@ -70,6 +72,7 @@ export function createGame(setup) {
       skipped: Object.fromEntries(GOODS.map((g) => [g, []])),
       developed: [],
       techLog: [],
+      hand: [], // dice rolled at the end of this player's last turn, for their next one
       techs: [],
     })),
     spots: SPOTS.map(() => null),
@@ -90,12 +93,18 @@ export function createGame(setup) {
     log: [],
     lastScoring: null,
   };
+  // A random player goes first (Mark, 2026-12-26), so the host or the person playing computers doesn't always start.
+  const n = state.players.length;
+  state.first = settings.randomFirst === false ? 0 : nextInt(rng, n);
+  state.turn = state.first;
+  log(state, null, `${state.players[state.first].name} goes first.`);
   if (!later) logFirstEra(state);
   if (settings.rulers) {
     // Rulers are drafted in reverse player order: the last player picks first.
-    state.pending = { type: 'ruler', player: state.players.length - 1, options: RULERS.map((r) => r.home) };
+    state.pending = { type: 'ruler', player: (state.first + n - 1) % n, options: RULERS.map((r) => r.home) };
     return state;
   }
+  state.players.forEach((_, k) => rollHand(state, (state.first + k) % n));
   startTurn(state);
   return state;
 }
@@ -123,6 +132,8 @@ function beginPlay(state) {
     state.schedule = scheduleFrom([...first, ...rest], state.settings);
     logFirstEra(state);
   }
+  // Everyone rolls their dice for their first turn, in turn order.
+  state.players.forEach((_, k) => rollHand(state, ((state.first ?? 0) + k) % state.players.length));
   startTurn(state);
 }
 
@@ -134,11 +145,23 @@ function roll(state) {
   return 1 + nextInt(state.rng, 6);
 }
 
+/** How many dice a player rolls for their turn. */
+export const handSize = (state, player) => state.settings.dice + (state.players[player].techs.includes('extradie') ? 1 : 0);
+
+/** A player rolls their dice for their next turn: the last step of their turn (Mark, 2026-12-26). */
+function rollHand(state, player) {
+  const p = state.players[player];
+  p.hand = Array.from({ length: handSize(state, player) }, () => roll(state));
+}
+
 function startTurn(state) {
   const p = state.players[state.turn];
-  const count = state.settings.dice + (p.techs.includes('extradie') ? 1 : 0);
+  if (!Array.isArray(p.hand)) p.hand = [];
+  // Second sight taken since the last roll adds its die now.
+  while (p.hand.length < handSize(state, state.turn)) p.hand.push(roll(state));
   state.dice = [{ v: state.shared, shared: true, used: false }];
-  for (let i = 0; i < count; i++) state.dice.push({ v: roll(state), shared: false, used: false });
+  for (const v of p.hand) state.dice.push({ v, shared: false, used: false });
+  p.hand = [];
   state.acted = 0;
   state.usedPowers = [];
   state.pending = { type: 'turn', player: state.turn };
@@ -512,7 +535,8 @@ export function applyAction(prev, action) {
     p.power = r.power;
     log(state, player, `${p.name} is ${r.name} of ${REGION_BY_ID[r.home].name}: ${r.text}`);
     const left = pending.options.filter((h) => h !== r.home);
-    const next = player > 0 ? { type: 'ruler', player: player - 1, options: left } : null;
+    const n = state.players.length;
+    const next = player !== (state.first ?? 0) ? { type: 'ruler', player: (player + n - 1) % n, options: left } : null;
     if (r.power === 'tyre') p.silver = state.settings.tyreSilver; // Baal starts richer (Mark, 2026-12-25)
     if (r.power === 'nile4') p.silver = state.settings.egyptSilver; // so does Psamtik (2026-12-26)
     if (r.power === 'nile4') {
@@ -853,8 +877,9 @@ function inflate(state) {
 
 function endTurn(state) {
   const n = state.players.length;
+  rollHand(state, state.turn);
   state.turn = (state.turn + 1) % n;
-  if (state.turn === 0) {
+  if (state.turn === (state.first ?? 0)) {
     state.round++;
     if (state.round >= state.settings.roundsPerEra) {
       scoreEra(state);

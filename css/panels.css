@@ -80,3 +80,10 @@
   :root .pboard td.rowmark { font-size: 14px; }
 }
 :root .pboard td .sm b { margin-right: 3px; }
+
+/* Dice rolled for the next turn (Mark, 2026-12-26): on each player card, and yours while others play. */
+.pc-hand { display: flex; align-items: center; gap: 3px; margin-top: 4px; }
+.pc-hand small { margin-right: 4px; opacity: .75; }
+.next-hand { margin-top: 10px; padding-top: 8px; border-top: 1px dashed currentColor; border-top-color: rgba(127, 127, 127, .4); }
+.next-hand h3 { font-size: .95em; margin: 0 0 6px; }
+.next-hand .die { cursor: default; }

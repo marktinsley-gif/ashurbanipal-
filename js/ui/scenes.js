@@ -45,14 +45,16 @@ export function choiceHint(s, you, c) {
 
 // ------------------------------------------------------------------ dice
 
-let lastRoll = '';
-/** True once for each new roll, so the tumble plays once and not on every redraw. */
-export function justRolled(s) {
-  if (s.pending?.type !== 'turn' || s.acted !== 0 || s.dice.some((d) => d.used)) return false;
-  const key = `${s.era}.${s.round}.${s.pending.player}`;
-  if (key === lastRoll) return false;
-  lastRoll = key;
-  return true;
+const lastHands = new Map();
+/**
+ * True once each time player i rolls their dice for their next turn (at the end of their turn,
+ * Mark 2026-12-26), so the tumble plays once and not on every redraw.
+ */
+export function justRolled(s, i) {
+  const key = (s.players[i]?.hand ?? []).join('');
+  const was = lastHands.get(i);
+  lastHands.set(i, key);
+  return was !== undefined && key !== '' && key !== was;
 }
 
 // ------------------------------------------------------------------ points if the era ended now

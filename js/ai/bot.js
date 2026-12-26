@@ -353,11 +353,23 @@ function dieValueFor(state, player, d, memo) {
   const good = goodOf(d);
   const region = regionOf(d);
   let best = 0;
+  const tried = new Set();
   const tryBuild = (g, r) => {
+    if (tried.has(g + r)) return;
+    tried.add(g + r);
     for (const t of optionsFor(state, who, 'build', r, g).targets) if (t.affordable) best = Math.max(best, value(state, who, g, r, t, 'balanced'));
   };
-  for (const r of REGIONS) tryBuild(good, r.id);
-  for (const g of GOODS) if (g !== good) tryBuild(g, region);
+  // Their dice are rolled already (Mark, 2026-12-26), so count only the builds this die opens with them.
+  const hand = state.players[who].hand ?? [];
+  if (hand.length) {
+    for (const h of hand) {
+      tryBuild(good, regionOf(h));
+      tryBuild(goodOf(h), region);
+    }
+  } else {
+    for (const r of REGIONS) tryBuild(good, r.id);
+    for (const g of GOODS) if (g !== good) tryBuild(g, region);
+  }
   memo.set(d, best);
   return best;
 }

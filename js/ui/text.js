@@ -3,7 +3,7 @@
 export const SETTING_LABELS = {
   eras: 'Eras',
   roundsPerEra: 'Rounds per era',
-  dice: 'Dice rolled each turn (plus the shared die)',
+  dice: 'Dice rolled for each turn (plus the shared die)',
   startingSilver: 'Starting silver',
   tyreSilver: 'Starting silver for Baal of Tyre',
   egyptSilver: 'Starting silver for Psamtik of Egypt',
@@ -61,7 +61,7 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 
 <h3>How the game runs</h3>
 [[eras]]
-<p><b>Setup.</b> Each player chooses a ruler, starting with the last player in turn order and going backwards (see Rulers, below). Everyone starts with 20 silver, except for two rulers: Psamtik of Egypt and Baal of Phoenicia start with 28. Every player is already present in all six capitals, which hold the markets.</p>
+<p><b>Setup.</b> Choose a first player at random. Each player chooses a ruler, starting with the last player in turn order and going backwards (see Rulers, below). Everyone starts with 20 silver, except for two rulers: Psamtik of Egypt and Baal of Phoenicia start with 28. Every player is already present in all six capitals, which hold the markets. Finally, everyone rolls their own dice for their first turn and leaves them in view.</p>
 <p><b>Eras, rounds and actions.</b> The game lasts 6 eras, and each era has 3 rounds. In each round every player takes one turn, in order, and each turn is two actions. So you take 18 turns, or 36 actions, in the whole game. At the end of each era two regions score majorities. The full scoring order is shown on the table from the first turn.</p>
 <p><b>Your board.</b> You have six building types, each a column of 8 levels that you climb one level at a time, starting at level 1. Completing a <b>row</b> (the same level in all six columns) earns a technology tile.</p>
 [[row]]
