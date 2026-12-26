@@ -116,6 +116,7 @@ function seatLabel(s, i) {
   return 'host';
 }
 
+const plural = (n) => `${n} pt${n === 1 ? '' : 's'}`;
 const coin = (n) => `<span class="silver">${n}</span>`;
 const goodChip = (g) => iconChip(g, GOOD_COLOURS[g], GOOD_NAMES[g]);
 const actionIcon = (k) => (GOOD_COLOURS[k] ? goodChip(k) : iconChip(k, '#5d4a36', { connect: 'Connect', produce: 'Produce', income: 'Take silver', develop: 'Develop' }[k]));
@@ -411,7 +412,7 @@ function renderOptions(s) {
     .sort((a, b) => a.silver - b.silver)
     .map((t) => {
       const key = t.spot !== undefined ? `s${t.spot}` : `l${t.link}`;
-      const label = t.spot !== undefined ? `${PLACE_BY_ID[t.place].name} <small>${esc(SPOTS[t.spot].types.split('').map((g) => SHORT[g].toLowerCase()).join('/'))} spot · level ${t.level}</small>` : `${PLACE_BY_ID[LINKS[t.link].a].name} – ${PLACE_BY_ID[LINKS[t.link].b].name}${LINKS[t.link].kind !== 'land' ? ` <small>${LINKS[t.link].kind}</small>` : ''}`;
+      const label = t.spot !== undefined ? `${PLACE_BY_ID[t.place].name} <small>${esc(SPOTS[t.spot].types.split('').map((g) => SHORT[g].toLowerCase()).join('/'))} spot · level ${t.level} · ${plural(pointsOf(s.settings, opts.good, t.level))}</small>` : `${PLACE_BY_ID[LINKS[t.link].a].name} – ${PLACE_BY_ID[LINKS[t.link].b].name}${LINKS[t.link].kind !== 'land' ? ` <small>${LINKS[t.link].kind}</small>` : ''}`;
       return `<li><button class="opt${sel.target === key ? ' on' : ''}" data-target="${key}" ${t.affordable ? '' : 'aria-disabled="true"'}><span>${label}</span><span class="cost">${coin(t.silver)}</span></button></li>`;
     })
     .join('');
@@ -474,7 +475,7 @@ function renderBoardPanel(s) {
       if (g === 'P' && (st.copperTech ?? []).includes(lvl)) perks.push('tile');
       if (g === 'C' && st.lumberDoubleFrom && lvl >= st.lumberDoubleFrom) perks.push('counts 2');
       if (skipped) return `<td class="skipped" title="${BUILDING_NAMES[g]} level ${lvl}: skipped by Develop. Nothing on the map: no points, output or perk, but it counts towards the row."><span class="sk">Skipped</span><span class="g">counts for the row</span></td>`;
-      return `<td class="${built ? 'built' : next ? 'next' : ''}" title="${BUILDING_NAMES[g]} level ${lvl}: needs ${goods.map((x) => GOOD_NAMES[x].toLowerCase()).join(', ') || 'no goods'}${st.buildSilver[lvl - 1] ? ` and ${st.buildSilver[lvl - 1]} silver` : ''}; produces ${out}; worth ${pts} at the end${perks.length ? '; ' + perks.join(', ') : ''}">
+      return `<td class="${built ? 'built' : next ? 'next' : ''}" title="${BUILDING_NAMES[g]} level ${lvl}: needs ${goods.map((x) => GOOD_NAMES[x].toLowerCase()).join(', ') || 'no goods'}${st.buildSilver[lvl - 1] ? ` and ${st.buildSilver[lvl - 1]} silver` : ''}; produces ${out}; scores ${pts} when built${perks.length ? '; ' + perks.join(', ') : ''}">
         <span class="c">${st.buildSilver[lvl - 1] ? coin(st.buildSilver[lvl - 1]) : ''}${goods.map(goodChip).join('')}</span>
         <span class="g">makes ${out} · ${pts} pt${pts === 1 ? '' : 's'}</span>${perks.length ? `<span class="perk">${perks.join(' · ')}</span>` : ''}</td>`;
     }).join('');
@@ -484,7 +485,7 @@ function renderBoardPanel(s) {
   return `<section class="pboard" style="--pc:${PLAYER_COLOURS[who]};--pt:${who === 3 ? '#212121' : '#fff'}">
     <div class="pb-head">${portrait(p.home, 'portrait')}<h2>Player board</h2><div class="ptabs">${tabs}</div><span class="pb-sum">${coin(p.silver)} silver · ${p.points} pts · ${p.rows} row${p.rows === 1 ? '' : 's'} complete</span></div>
     <div class="scroll"><table><thead><tr><th class="lv">Level</th>${head}<th class="lv">Row</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="muted small">Each column is built from the top down. A cell shows the goods it needs (bought at market price), the goods it produces and its end-game points. Filled cells are built, hatched cells were skipped with Develop, and the outlined cell is next. Completing a row (that level of all six buildings) earns a technology tile.</p>
+    <p class="muted small">Each column is built from the top down. A cell shows the goods it needs (bought at market price), the goods it produces and the points it scores when built. Filled cells are built, hatched cells were skipped with Develop, and the outlined cell is next. Completing a row (that level of all six buildings) earns a technology tile.</p>
     ${p.techs.length ? `<div class="ptechs">${p.techs.map((t) => `<span><b>${esc(TECH_BY_ID[t].name)}</b>: ${esc(TECH_BY_ID[t].text)}</span>`).join('')}</div>` : ''}
   </section>`;
 }

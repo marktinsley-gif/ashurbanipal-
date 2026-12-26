@@ -18,7 +18,7 @@ import { createRng, nextInt, shuffle } from './rng.js';
 export class IllegalActionError extends Error {}
 
 export const goodOf = (v) => GOODS[v - 1];
-/** End-game points and output of a building, by type and level. */
+/** Points (scored when built) and output of a building, by type and level. */
 export const pointsOf = (st, type, level) => (st.pointsByType?.[type] ?? st.buildingPoints)[level - 1] ?? 0;
 export const outputOf = (st, type, level) => (st.outputByType?.[type] ?? st.output)[level - 1] ?? 0;
 /** One line on what makes each building type different, for the player board. */
@@ -521,6 +521,7 @@ export function applyAction(prev, action) {
       if (spot) {
         state.spots[spot.id] = { owner: player, type: 'G', level: 1 };
         p.board.G = 1;
+        scoreBuilding(state, state.spots[spot.id]);
       }
     }
     state.pending = next;
@@ -669,7 +670,8 @@ function doAction(state, player, av, rv, action) {
     pay(state, player, { silver, buys: buy.buys, tolls: [...routeTolls, ...buy.tolls] });
     state.spots[spot.id] = { owner: player, type: kind, level };
     p.board[kind] = level;
-    log(state, player, `${p.name} builds a level ${level} ${BUILDING_NAMES[kind].toLowerCase()} in ${place.name} for ${silver} silver${buy.buys.length ? ` (buying ${describeBuys(buy.buys)})` : ''}.${describeTolls(state, [...routeTolls, ...buy.tolls])}`);
+    const scored = scoreBuilding(state, state.spots[spot.id]);
+    log(state, player, `${p.name} builds a level ${level} ${BUILDING_NAMES[kind].toLowerCase()} in ${place.name} for ${silver} silver${buy.buys.length ? ` (buying ${describeBuys(buy.buys)})` : ''}${scored ? `, scoring ${scored}` : ''}.${describeTolls(state, [...routeTolls, ...buy.tolls])}`);
     checkRows(state, player);
     // Building jobs: a copper mine at some levels gives a technology tile; stables give a free road.
     if (kind === 'P' && (state.settings.copperTech ?? []).includes(level)) {
@@ -938,14 +940,12 @@ function scoreEra(state) {
   log(state, null, `End of era ${state.era + 1}. ${lines.join('. ')}.`, 'era');
 }
 
-export function buildingScore(state, player) {
-  const p = state.players[player];
-  const values = [];
-  state.spots.forEach((b) => {
-    if (b && b.owner === player) values.push(pointsOf(state.settings, b.type, b.level));
-  });
-  let buildings = values.reduce((a, b) => a + b, 0);
-  return { buildings };
+/** A new building scores for its owner as soon as it goes on the map (Mark, 2026-12-26). Returns its points. */
+function scoreBuilding(state, { owner, type, level }) {
+  const n = pointsOf(state.settings, type, level);
+  state.players[owner].points += n;
+  state.players[owner].from.buildings += n;
+  return n;
 }
 
 /**
@@ -1025,11 +1025,6 @@ export function routeLeaders(state) {
 }
 
 function finish(state) {
-  state.players.forEach((p, i) => {
-    const { buildings } = buildingScore(state, i);
-    p.points += buildings;
-    p.from.buildings = buildings;
-  });
   if (state.settings.silverPerPoint > 0) {
     state.players.forEach((p) => {
       const n = Math.floor(p.silver / state.settings.silverPerPoint);

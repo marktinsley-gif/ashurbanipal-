@@ -33,13 +33,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Buildings, by level 1 to 8
   buildSilver: [0, 0, 0, 0, 0, 0, 0, 0], // flat fee on top of the goods: none (Mark, 2026-12-22)
   output: [1, 1, 1, 2, 2, 2, 3, 3], // goods produced
-  buildingPoints: [0, 1, 2, 3, 4, 6, 8, 10], // end-game points, rising every level (2026-12-25)
+  buildingPoints: [0, 1, 2, 3, 4, 6, 8, 10], // scored when built (Mark, 2026-12-26), rising every level
   // Building jobs (2026-12-24, first guesses): each type differs in one way.
   // Points and output by type replace the shared rows above for that type.
   pointsByType: {
     T: [0, 0, 0, 1, 5, 11, 19, 28], // weaving house: nothing early, a lot late (Mark, 2026-12-25: clearly different)
     G: [2, 3, 4, 4, 5, 6, 8, 10], // farm: steady from level 1
-    I: [0, 0, 1, 2, 3, 5, 7, 9], // forge: scores a little less at the end...
+    I: [0, 0, 1, 2, 3, 5, 7, 9], // forge: scores a little less when built...
   },
   outputByType: {
     I: [1, 1, 2, 2, 3, 3, 4, 4], // ...but produces more (tuned down from 2-5: it flooded the game with silver)

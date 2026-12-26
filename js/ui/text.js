@@ -12,8 +12,8 @@ export const SETTING_LABELS = {
   inflation: 'Rise in every price at the end of each era',
   buildSilver: 'Flat silver fee per building, levels 1–8 (0 = none)',
   output: 'Goods produced by a building, levels 1–8',
-  buildingPoints: 'End-game points per building, levels 1–8 (types not listed below)',
-  pointsByType: 'End-game points for particular buildings, levels 1–8',
+  buildingPoints: 'Points for building, levels 1–8 (types not listed below)',
+  pointsByType: 'Points for building particular types, levels 1–8',
   outputByType: 'Goods produced by particular buildings, levels 1–8',
   forgePoints: 'Points a forge scores each time it produces',
   lumberDoubleFrom: 'Level from which a lumber camp counts as two buildings for majorities',
@@ -42,7 +42,7 @@ export const RULES_HTML = `
 <p>You are one of the great rulers of the Near East around 650 BC. Over six eras you build farms, workshops, mines and stables in real towns across six regions, link them with roads, sea lanes and river routes, and trade in each region's market. The player with the most points at the end wins. Points come from:</p>
 <ul>
 <li><b>Majorities:</b> having the most buildings in the regions scored at the end of each era.</li>
-<li><b>Buildings:</b> every building scores at the end, by its type and level.</li>
+<li><b>Buildings:</b> every building scores as soon as you build it, by its type and level.</li>
 <li><b>Connections:</b> other players give you points whenever they use your roads, sea lanes and river routes, and the longest routes score at the end.</li>
 <li><b>Technology tiles:</b> some give points, and the rest make your other actions stronger.</li>
 </ul>
@@ -95,12 +95,12 @@ export const RULES_HTML = `
 <li><b>Farm:</b> copper and textiles.</li>
 <li><b>Copper mine:</b> cedar and textiles.</li>
 </ul>
-<p>At the end of the game, stables, lumber camps and copper mines score 0, 1, 2, 3, 4, 6, 8 and 10 points for levels 1 to 8. The other three score differently, as their jobs say.</p>
+<p>A building scores its points as soon as you build it. Stables, lumber camps and copper mines score 0, 1, 2, 3, 4, 6, 8 and 10 points for levels 1 to 8. The other three score differently, as their jobs say.</p>
 <p><b>Each building has a job</b> (first guesses, all in the settings):</p>
 <ul>
 <li><b>Weaving house:</b> nothing for the first three levels, then far more than any other building (0, 0, 0, 1, 5, 11, 19, 28).</li>
 <li><b>Farm:</b> steady points from level 1 (2, 3, 4, 4, 5, 6, 8, 10).</li>
-<li><b>Forge:</b> scores a little less at the end (0, 0, 1, 2, 3, 5, 7, 9) but produces more (1 to 4), and scores 1 point each time it produces.</li>
+<li><b>Forge:</b> scores a little less when built (0, 0, 1, 2, 3, 5, 7, 9) but produces more (1 to 4), and scores 1 point each time it produces.</li>
 <li><b>Lumber camp:</b> from level 6, each one counts as two buildings for majorities.</li>
 <li><b>Stables:</b> stables at levels 2, 4, 6 and 8 each give a free road (any region you can connect to, no cost).</li>
 <li><b>Copper mine:</b> levels 2, 4 and 6 each give a technology tile, without needing a row.</li>
@@ -130,9 +130,8 @@ export const RULES_HTML = `
 <p>An era's second region is the next era's first. The order is random, except that the first two regions are never a player's home region, so nobody's home scores before the end of era 2.</p>
 
 <h3>End of game scoring</h3>
-<p>After the sixth era's scoring:</p>
+<p>Buildings have already scored when they were built, so only one thing is left after the sixth era's scoring:</p>
 <ul>
-<li><b>Buildings:</b> every building on the map scores by its type and level (see Build).</li>
 <li><b>Longest route:</b> players score for the length of their longest route of their own connections, each counted once: 15, 10, 5 and 0 points for 1st to 4th. Tied players share the average of their places, rounded down. You need at least one connection to score.</li>
 </ul>
 <p>The player with the most points wins.</p>
