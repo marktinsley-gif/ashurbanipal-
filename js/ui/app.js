@@ -11,11 +11,11 @@ import { GOOD_COLOURS, PLAYER_COLOURS, renderBoard } from './board.js';
 import { GameController, SPEEDS } from './controller.js';
 import { GuestTable, HostTable, OnlineError, getRoom } from '../net/table.js';
 import { normalizeCode } from '../net/wire.js';
-import { RULES_HTML, SETTING_LABELS } from './text.js';
+import { SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 import { installCards, lastMove, showCards } from './pictures.js';
-import { installGuide } from './guide.js';
+import { installRules, rules } from './rules.js';
 import { library } from './library.js';
 import { showMotion } from './motion.js';
 import { installSound, playSounds, speaker } from './sound.js';
@@ -177,7 +177,7 @@ function renderHome() {
   } else if (app.tab === 'settings') {
     body = renderSettingsForm();
   } else {
-    body = `<p><button id="open-guide">Show the picture guide to a turn</button></p><div class="rules">${RULES_HTML}</div>`;
+    body = rules(app.settings, H);
   }
   return `
   <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>
@@ -526,7 +526,7 @@ function renderDraft(s) {
     ${brand()}
     <span>Before the game: choose rulers</span>
     ${renderStatus()}
-    <button id="open-guide">Guide</button>
+    <button id="open-rules">Rules</button>
     <button id="sound" aria-pressed="${app.sound}" aria-label="Sound" title="${app.sound ? 'Sound is on' : 'Sound is off'}">${speaker(app.sound)}</button>
     <button id="menu">Leave game</button>
   </header>
@@ -563,7 +563,7 @@ function renderGame() {
     ${brand()}
     <span>${s.phase === 'over' ? 'Game over' : `Era ${s.era + 1} of ${s.settings.eras} · round ${s.round + 1} of ${s.settings.roundsPerEra}`}</span>
     ${renderStatus()}
-    <button id="open-guide">Guide</button>
+    <button id="open-rules">Rules</button>
     <button id="sound" aria-pressed="${app.sound}" aria-label="Sound" title="${app.sound ? 'Sound is on' : 'Sound is off'}">${speaker(app.sound)}</button>
     <button id="menu">Leave game</button>
   </header>
@@ -913,6 +913,6 @@ if (location.hash === '#debug') window.__debug = { app, render };
 installArt();
 installQuickBar();
 installCards();
-installGuide(() => viewState()?.settings ?? app.settings);
+installRules(() => viewState()?.settings ?? app.settings, H);
 installSound(() => app.sound);
 render();
