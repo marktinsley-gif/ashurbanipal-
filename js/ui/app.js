@@ -3,7 +3,7 @@
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
-import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, optionsFor, pairChoices, presence, routeLeaders } from '../engine/game.js';
+import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, optionsFor, pairChoices } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID, TECH_GROUPS } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
@@ -14,6 +14,7 @@ import { normalizeCode } from '../net/wire.js';
 import { RULES_HTML, SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
+import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars, techCard } from './panels.js';
 
 const KEY = 'assyria-playtest/v2';
 const SHORT = { G: 'Farm', T: 'Weaving', I: 'Forge', H: 'Stables', C: 'Lumber', P: 'Copper', connect: 'Connect', produce: 'Produce' };
@@ -123,6 +124,9 @@ const actionIcon = (k) => (GOOD_COLOURS[k] ? goodChip(k) : iconChip(k, '#5d4a36'
 const portrait = (home, cls) => (home ? `<span class="${cls}">${rulerArt(home, REGION_BY_ID[home].colour, esc(RULER_BY_HOME[home].name))}</span>` : '');
 const brand = () => `<b class="brand">Ashurbanipal’s world</b>${nameArt()}`;
 const pchip = (i) => `<i class="pchip" style="background:${PLAYER_COLOURS[i]}"></i>`;
+
+/** The small drawing helpers that panels.js shares. */
+const H = { esc: (x) => esc(x), goodChip, pchip, portrait, seatLabel, disc: discArt };
 
 // ------------------------------------------------------------------ home
 
@@ -248,11 +252,7 @@ function renderLobby() {
 
 // ------------------------------------------------------------------ game
 
-function dieFace(v) {
-  const rim = REGIONS[v - 1]?.colour ?? '#3a2d1e';
-  const pips = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[v] ?? [];
-  return `<span class="face" style="border-color:${rim}">${Array.from({ length: 9 }, (_, i) => `<i class="${pips.includes(i + 1) ? 'pip' : ''}"></i>`).join('')}</span>`;
-}
+const dieFace = (v) => regionDie(v, 48);
 
 function renderDice(s, mine) {
   const sel = app.sel;
@@ -264,7 +264,7 @@ function renderDice(s, mine) {
       const cls = ['die', d.used ? 'used' : '', d.shared ? 'shared' : '', role, picked ? 'picked' : ''].join(' ');
       return `<button class="${cls}" data-die="${i}" ${mine && !d.used ? '' : 'disabled'} aria-label="Die showing ${d.v}${d.shared ? ', shared' : ''}${role ? `, chosen as ${role}` : ''}">
         ${dieFace(d.v)}
-        <span class="dlab"><span class="dl">${goodChip(goodOf(d.v))}<b>${esc(SHORT[goodOf(d.v)])}</b></span><span class="dl"><i class="rsw" style="background:${REGIONS[d.v - 1].colour}"></i>${esc(REGIONS[d.v - 1].name)}</span></span>
+        <span class="dlab"><span class="dl">${goodChip(goodOf(d.v))}<b>${esc(SHORT[goodOf(d.v)])}</b></span><span class="dl">${esc(REGIONS[d.v - 1].name)}</span></span>
         ${d.shared ? '<span class="tag">shared</span>' : ''}${role ? `<span class="tag role">${role}</span>` : ''}
       </button>`;
     })
@@ -317,7 +317,7 @@ function renderTurnPanel(s) {
   if (p.type === 'tech') {
     return `<section class="turn"><h2>${p.src === 'ruler' ? 'Babylon’s scribes: choose your starting discount tile' : 'Row complete: choose a technology tile'}</h2>${TECH_GROUPS.map((g) => {
       const ids = p.options.filter((id) => TECH_BY_ID[id].group === g.id);
-      return ids.length ? `<h3 class="small">${esc(g.name)}</h3><div class="techs">${ids.map((id) => `<button class="tech" data-tech="${id}"><b>${esc(TECH_BY_ID[id].name)}</b><span>${esc(TECH_BY_ID[id].text)}</span></button>`).join('')}</div>` : '';
+      return ids.length ? `<h3 class="small">${esc(g.name)}</h3><div class="techs">${ids.map((id) => techCard(id)).join('')}</div>` : '';
     }).join('')}</section>`;
   }
   if (p.type === 'freeroad') {
@@ -436,24 +436,6 @@ function renderOptions(s) {
   return `<p class="hint">${title}. Choose on the map or the list.</p><ul class="opts">${list}</ul>${detail}<div class="buttons">${income}</div>`;
 }
 
-function renderPlayers(s) {
-  const route = routeLeaders(s);
-  return `<section class="players">${s.players
-    .map((p, i) => {
-      const lead = route.leaders.includes(i);
-      const active = s.pending?.player === i;
-      const cols = GOODS.map((g) => `<div class="col" title="${BUILDING_NAMES[g]}: ${p.board[g]} of ${LEVELS} built">${goodChip(g)}<b>${p.board[g]}</b></div>`).join('');
-      return `<article class="pl${active ? ' active' : ''}" style="--pc:${PLAYER_COLOURS[i]}">
-        <header>${pchip(i)} <b>${esc(p.name)}</b> <span class="muted small">${seatLabel(s, i)}</span><span class="score">${p.points}<small>pts</small></span></header>
-        <div class="stats"><span>${coin(p.silver)} silver</span><span>${p.rows} row${p.rows === 1 ? '' : 's'}</span><span class="${lead ? 'lead' : ''}" title="Longest route of your own connections: worth ${route.points[i]} points if the game ended now">Route ${route.lengths[i]}${lead ? ' ★' : ''}</span></div>
-        ${portrait(p.home, 'who')}${p.home ? `<div class="ruler" title="${esc(RULER_BY_HOME[p.home].text)}"><b>${esc(RULER_BY_HOME[p.home].name)}</b> of ${esc(REGION_BY_ID[p.home].name)} <span class="muted small">(double majority points there). ${esc(RULER_BY_HOME[p.home].text)}</span></div>` : ''}
-        <div class="cols">${cols}</div>
-        ${p.techs.length ? `<div class="ptechs">${p.techs.map((t) => `<span title="${esc(TECH_BY_ID[t].text)}">${esc(TECH_BY_ID[t].name)}</span>`).join('')}</div>` : ''}
-      </article>`;
-    })
-    .join('')}</section>`;
-}
-
 function renderBoardPanel(s) {
   const who = app.boardOf ?? me() ?? s.pending?.player ?? 0;
   const p = s.players[who];
@@ -473,44 +455,21 @@ function renderBoardPanel(s) {
       if (g === 'H' && (st.stablesFreeRoad ?? []).includes(lvl)) perks.push('free road');
       if (g === 'P' && (st.copperTech ?? []).includes(lvl)) perks.push('tile');
       if (g === 'C' && st.lumberDoubleFrom && lvl >= st.lumberDoubleFrom) perks.push('counts 2');
-      if (skipped) return `<td class="skipped" title="${BUILDING_NAMES[g]} level ${lvl}: skipped by Develop. Nothing on the map: no points, output or perk, but it counts towards the row."><span class="sk">Skipped</span><span class="g">counts for the row</span></td>`;
+      if (skipped) return `<td class="skipped" title="${BUILDING_NAMES[g]} level ${lvl}: skipped by Develop. Nothing on the map: no points, output or perk, but it counts towards the row."><span class="sk">Skipped</span><span class="g"><span class="lg">counts for the row</span></span></td>`;
       return `<td class="${built ? 'built' : next ? 'next' : ''}" title="${BUILDING_NAMES[g]} level ${lvl}: needs ${goods.map((x) => GOOD_NAMES[x].toLowerCase()).join(', ') || 'no goods'}${st.buildSilver[lvl - 1] ? ` and ${st.buildSilver[lvl - 1]} silver` : ''}; produces ${out}; worth ${pts} at the end${perks.length ? '; ' + perks.join(', ') : ''}">
         <span class="c">${st.buildSilver[lvl - 1] ? coin(st.buildSilver[lvl - 1]) : ''}${goods.map(goodChip).join('')}</span>
-        <span class="g">makes ${out} · ${pts} pt${pts === 1 ? '' : 's'}</span>${perks.length ? `<span class="perk">${perks.join(' · ')}</span>` : ''}</td>`;
+        <span class="g"><span class="lg">makes ${out} · ${pts} pt${pts === 1 ? '' : 's'}</span><span class="sm"><b>×${out}</b> ${pts}pt</span></span>${perks.length ? `<span class="perk">${perks.join(' · ')}</span>` : ''}</td>`;
     }).join('');
     const done = p.rowsDone ? p.rowsDone.includes(lvl) : p.rows >= lvl;
-    return `<tr><th class="lv">${cuneiformNumber(lvl)}${lvl}</th>${cells}<td class="rowmark${done ? ' done' : ''}" title="Build level ${lvl} of all six buildings to take a technology tile">${done ? '✓ tile' : 'Tile'}</td></tr>`;
+    return `<tr><th class="lv">${cuneiformNumber(lvl)}${lvl}</th>${cells}<td class="rowmark${done ? ' done' : ''}" title="Build level ${lvl} of all six buildings to take a technology tile">${done ? '✓<span class="lg"> tile</span>' : '<span class="lg">Tile</span>'}</td></tr>`;
   }).join('');
   return `<section class="pboard" style="--pc:${PLAYER_COLOURS[who]};--pt:${who === 3 ? '#212121' : '#fff'}">
     <div class="pb-head">${portrait(p.home, 'portrait')}<h2>Player board</h2><div class="ptabs">${tabs}</div><span class="pb-sum">${coin(p.silver)} silver · ${p.points} pts · ${p.rows} row${p.rows === 1 ? '' : 's'} complete</span></div>
+    <p class="fit-key muted small">Each space shows the goods it needs, ×how many goods it makes, and its points.</p>
     <div class="scroll"><table><thead><tr><th class="lv">Level</th>${head}<th class="lv">Row</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="muted small">Each column is built from the top down. A cell shows the goods it needs (bought at market price), the goods it produces and its end-game points. Filled cells are built, hatched cells were skipped with Develop, and the outlined cell is next. Completing a row (that level of all six buildings) earns a technology tile.</p>
-    ${p.techs.length ? `<div class="ptechs">${p.techs.map((t) => `<span><b>${esc(TECH_BY_ID[t].name)}</b>: ${esc(TECH_BY_ID[t].text)}</span>`).join('')}</div>` : ''}
+    ${p.techs.length ? `<div class="ptechs">${p.techs.map((t) => `<span>${emblem(t, 40)}<b>${esc(TECH_BY_ID[t].name)}</b>: ${esc(TECH_BY_ID[t].text)}</span>`).join('')}</div>` : ''}
   </section>`;
-}
-
-function renderMarket(s) {
-  const hl = app.sel.choice?.region ?? null;
-  return `<section class="market"><h2>Markets <small>price in silver</small></h2><table><thead><tr><th>Region</th>${GOODS.map((g) => `<th title="${GOOD_NAMES[g]}">${goodChip(g)}</th>`).join('')}</tr></thead><tbody>${REGIONS.map(
-    (r, i) => `<tr class="${hl === r.id ? 'hl' : ''}"><th><span class="dnum" style="background:${r.colour}">${i + 1}</span> ${esc(r.name)}</th>${GOODS.map((g) => `<td>${s.prices[r.id][g]}</td>`).join('')}</tr>`,
-  ).join('')}</tbody></table></section>`;
-}
-
-function renderSchedule(s) {
-  return `<section class="schedule"><h2>Era scoring${discArt()}</h2><ol>${s.schedule
-    .map((e, i) => {
-      const now = i === s.era && s.phase !== 'over';
-      const cur = now
-        ? `<div class="maj">${[e.primary, e.secondary]
-            .map((rid) => {
-              const pres = presence(s, rid);
-              return `<div><b>${esc(REGION_BY_ID[rid].name)}</b> ${pres.map((r, j) => (r.buildings ? `${pchip(j)}${r.buildings}` : '')).join(' ') || '<span class="muted">empty</span>'}</div>`;
-            })
-            .join('')}</div>`
-        : '';
-      return `<li class="${now ? 'now' : i < s.era || s.phase === 'over' ? 'done' : ''}"><span class="era">Era ${i + 1}</span> <span>${esc(REGION_BY_ID[e.primary].name)} <small>(${s.settings.primaryPoints.slice(0, 3).join('/')})</small>, ${esc(REGION_BY_ID[e.secondary].name)} <small>(${s.settings.secondaryPoints.slice(0, 2).join('/')})</small></span>${cur}</li>`;
-    })
-    .join('')}</ol></section>`;
 }
 
 function renderLog(s) {
@@ -523,7 +482,7 @@ function renderResults(s) {
   if (!r || !app.showResults) return '';
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="res-h"><div class="dialog">
     <div class="crown">${portrait(s.players[r.ranking[0]].home, 'portrait')}<h2 id="res-h">${esc(s.players[r.ranking[0]].name)} wins</h2></div>
-    <table class="results"><thead><tr><th>Player</th><th>Eras</th><th>Tolls</th><th>Buildings</th><th>Longest route</th><th>Tiles</th><th>Forges</th><th>Total</th></tr></thead><tbody>
+    ${resultBars(s, H)}<table class="results"><thead><tr><th>Player</th><th>Eras</th><th>Tolls</th><th>Buildings</th><th>Longest route</th><th>Tiles</th><th>Forges</th><th>Total</th></tr></thead><tbody>
     ${r.ranking.map((i) => { const p = s.players[i]; return `<tr><th>${pchip(i)} ${esc(p.name)}</th><td>${p.from.eras}</td><td>${p.from.tolls}</td><td>${p.from.buildings}</td><td>${p.from.route ?? 0}</td><td>${p.from.techs ?? 0}</td><td>${p.from.forge ?? 0}</td><td><b>${p.points}</b></td></tr>`; }).join('')}
     </tbody></table>
     <p class="muted small">Buildings built: ${s.players.map((p) => `${esc(p.name)} ${GOODS.reduce((a, g) => a + p.board[g], 0)}`).join(', ')}.</p>
@@ -541,7 +500,7 @@ function renderStatus() {
 }
 
 function renderMap(s, { targets = { spots: new Set(), links: new Set() }, selected = null, region = null } = {}) {
-  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>`;
+  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom, fresh: newMoves(s, me()) })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}</section>`;
 }
 
 function renderDraft(s) {
@@ -609,9 +568,9 @@ function renderGame() {
       ${renderBoardPanel(s)}
     </div>
     <aside class="side">
-      ${renderPlayers(s)}
-      ${renderMarket(s)}
-      ${renderSchedule(s)}
+      ${playerCards(s, H)}
+      ${marketTable(s, app.sel.choice?.region ?? null, H)}
+      ${eraTrack(s, H)}
       ${renderLog(s)}
     </aside>
   </main>
