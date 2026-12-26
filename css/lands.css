@@ -1,0 +1,9 @@
+/* The region panel under the zoomed map (js/ui/lands.js). */
+.land-panel { display: grid; grid-template-columns: minmax(0, 44%) 1fr; background: light-dark(#fbf5e4, #10303a); color: var(--ink); border-top: 3px solid #e9b93c; }
+.land-panel::before { content: ''; grid-area: 1 / 1; background: #11606b; } .land-art { display: block; grid-area: 1 / 1; position: relative; align-self: end; width: 100%; height: auto; } .ld-body { grid-area: 1 / 2; } .ld-sky { fill: #11606b; } .ld-sun { fill: #f0c44c; } .ld-sea { fill: #0a3f4a; } .ld-wave { fill: none; stroke: #fbf4df; stroke-width: 1.2; opacity: .45; } .ld-land { fill: #d9b872; } .ld-hill { fill: #2f7d85; stroke: #0a2b33; }
+.land-art .ld-glaze .g { fill: #1c7fa0; stroke: #0a2b33; }
+.ld-body { padding: 10px 16px; } .ld-body h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 400 22px 'Marcellus', serif; } .ld-body p { margin: 0 0 5px; } .ld-body small { color: var(--muted); font-size: 14px; margin-right: 10px; }
+.ld-prices { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; } .ld-prices span { display: inline-flex; align-items: center; gap: 4px; } .ld-prices small { margin-right: 0; }
+.ld-town { min-height: 3em; line-height: 1.4; } .ld-town b { font: 400 17px 'Marcellus', serif; margin-right: 4px; }
+svg.board.zoomed .place { cursor: pointer; }
+@media (max-width: 700px) { .land-panel { grid-template-columns: 1fr; } .ld-body { grid-area: 2 / 1; } }

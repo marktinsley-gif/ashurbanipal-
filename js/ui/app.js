@@ -15,6 +15,8 @@ import { SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 import { installCards, lastMove, showCards } from './pictures.js';
+import { annals, installAnnals } from './annals.js';
+import { installLands, landPanel } from './lands.js';
 import { installRules, rules } from './rules.js';
 import { library } from './library.js';
 import { showMotion } from './motion.js';
@@ -182,7 +184,7 @@ function renderHome() {
   return `
   <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>
   <main class="home">
-    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">${PLACES.length} real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Stars are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
+    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>${landPanel(null, app.zoom, H)}` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">${PLACES.length} real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Stars are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
     <section class="panel">
       <nav class="tabs" role="tablist">${tabs.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`).join('')}</nav>
       ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
@@ -484,7 +486,7 @@ function renderResults(s) {
   if (!r || !app.showResults) return '';
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="res-h"><div class="dialog">
     ${victory(s, H)}
-    ${resultBars(s, H)}<table class="results"><thead><tr><th>Player</th><th>Eras</th><th>Tolls</th><th>Buildings</th><th>Longest route</th><th>Tiles</th><th>Forges</th><th>Total</th></tr></thead><tbody>
+    ${annals(s, H)}${resultBars(s, H)}<table class="results"><thead><tr><th>Player</th><th>Eras</th><th>Tolls</th><th>Buildings</th><th>Longest route</th><th>Tiles</th><th>Forges</th><th>Total</th></tr></thead><tbody>
     ${r.ranking.map((i) => { const p = s.players[i]; return `<tr><th>${pchip(i)} ${esc(p.name)}</th><td>${p.from.eras}</td><td>${p.from.tolls}</td><td>${p.from.buildings}</td><td>${p.from.route ?? 0}</td><td>${p.from.techs ?? 0}</td><td>${p.from.forge ?? 0}</td><td><b>${p.points}</b></td></tr>`; }).join('')}
     </tbody></table>
     <p class="muted small">Buildings built: ${s.players.map((p) => `${esc(p.name)} ${GOODS.reduce((a, g) => a + p.board[g], 0)}`).join(', ')}.</p>
@@ -502,7 +504,7 @@ function renderStatus() {
 }
 
 function renderMap(s, { targets = { spots: new Set(), links: new Set() }, selected = null, region = null } = {}) {
-  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom, fresh: newMoves(s, me()), regions: regionCounts(s) })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}${s?.schedule.length ? '<p class="map-key"><span><i class="n">3</i>each player’s buildings, leader first</span><span><i class="gd"></i>scores this era</span></p>' : ''}</section>`;
+  return `<section class="map-wrap${region ? ' focus' : ''}" data-region="${region ?? ''}">${renderBoard(s, { targets, selected, region, zoom: app.zoom, fresh: newMoves(s, me()), regions: regionCounts(s) })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>${landPanel(s, app.zoom, H)}` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}${s?.schedule.length ? '<p class="map-key"><span><i class="n">3</i>each player’s buildings, leader first</span><span><i class="gd"></i>scores this era</span></p>' : ''}</section>`;
 }
 
 function renderDraft(s) {
@@ -913,6 +915,8 @@ if (location.hash === '#debug') window.__debug = { app, render };
 installArt();
 installQuickBar();
 installCards();
+installLands(render);
+installAnnals(viewState, PLAYER_COLOURS, H);
 installRules(() => viewState()?.settings ?? app.settings, H);
 installSound(() => app.sound);
 render();
