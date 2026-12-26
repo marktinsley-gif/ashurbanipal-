@@ -1,9 +1,10 @@
 // Computer players. They look at every legal move for the dice they have and
 // pick the one a simple scoring rule likes best. They play sensibly, not well.
+// Since 2026-12-26 they value a building's majority by the actual race in its region.
 
 import { GOODS, LINKS, PLACE_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
+import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, majorityPoints, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
 import { nextFloat } from '../engine/rng.js';
 import { TUNED } from './tuned.js';
 
@@ -96,6 +97,41 @@ function majorityValue(state, region, player) {
   return v;
 }
 
+/**
+ * Majority value of a building on a given spot, from the actual race in the region: the points
+ * it adds (and takes from rivals) at the region's coming scorings, blended with the flat estimate
+ * for scorings further off, where the race will have changed (2026-12-26).
+ */
+function majorityGain(state, region, player, spot, kind, level) {
+  const sched = state.schedule;
+  const st = state.settings;
+  const mult = (i) => (state.players[i].home === region ? st.homeMultiplier ?? 2 : 1);
+  let after = null;
+  let v = 0;
+  for (let e = state.era; e < sched.length; e++) {
+    const s = sched[e];
+    const table = s.primary === region ? st.primaryPoints : s.secondary === region ? st.secondaryPoints : null;
+    if (!table) continue;
+    const d = e - state.era;
+    const exactW = MAJ_EXACT[Math.min(d, MAJ_EXACT.length - 1)];
+    const flat = table[0] * 0.3 * mult(player) / (1 + d);
+    let exact = 0;
+    if (exactW > 0) {
+      after ??= { ...state, spots: state.spots.map((b, i) => (i === spot ? { owner: player, type: kind, level } : b)) };
+      const p0 = majorityPoints(state, region, table);
+      const p1 = majorityPoints(after, region, table);
+      exact = (p1[player] - p0[player]) * mult(player);
+      let lost = 0;
+      for (let i = 0; i < p0.length; i++) if (i !== player) lost += (p0[i] - p1[i]) * mult(i);
+      exact += lost * MAJ_DENY * tw('deny');
+    }
+    v += exactW * exact + (1 - exactW) * flat;
+  }
+  return v;
+}
+const MAJ_EXACT = [0.8, 0.4, 0.15, 0]; // how far to trust the current race, by eras ahead
+const MAJ_DENY = 0.3; // points taken from rivals count this much
+
 function value(state, player, kind, region, t, style) {
   const p = state.players[player];
   const sv = silverValue(state, player);
@@ -109,7 +145,8 @@ function value(state, player, kind, region, t, style) {
     const ahead = Math.min(8, lvl + 3);
     v += Math.max(0, pointsOf(st, kind, ahead) - pointsOf(st, kind, lvl)) * 0.25 * left * w(style, 'late');
     const presence = kind === 'C' && st.lumberDoubleFrom && lvl >= st.lumberDoubleFrom ? 2 : 1;
-    v += majorityValue(state, region, player) * presence * w(style, 'majority') * (p.home === region ? state.settings.homeMultiplier ?? 2 : 1);
+    if (t.spot !== undefined && tw('exactMaj') > 0) v += majorityGain(state, region, player, t.spot, kind, lvl) * w(style, 'majority');
+    else v += majorityValue(state, region, player) * presence * w(style, 'majority') * (p.home === region ? state.settings.homeMultiplier ?? 2 : 1);
     v += outputOf(st, kind, lvl) * state.prices[region][kind] * left * 2.5 * sv * w(style, 'produce') ** 0.5;
     if (kind === 'H' && (st.stablesFreeRoad ?? []).includes(lvl)) v += (1 + 2.5 * left) * w(style, 'connect');
     if (kind === 'P' && (st.copperTech ?? []).includes(lvl)) v += (2 + 5 * left) * w(style, 'tech');

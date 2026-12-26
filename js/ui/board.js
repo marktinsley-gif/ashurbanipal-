@@ -77,6 +77,9 @@ const REGION_NAME_WIDTH = { AS: 86, BA: 121, EG: 71, EL: 59, PH: 120, UR: 82 };
 // Each region's die and name, on open land clear of towns, roads, rivers and the sea.
 const REGION_LABELS = { AS: [603, 328], BA: [522, 682], EG: [146, 698], EL: [993, 460], PH: [408, 505], UR: [630, 34] };
 
+// Sea lanes that would run along a neighbouring one bow out to sea instead (negative: the other way).
+const SEA_BENDS = { 'byblos|sais': -50, 'sidon|pelusium': -95 };
+
 /** A capital's marker: an eight-pointed star on a gold-rimmed medallion in the region's colour. */
 function capitalMark(x, y, colour) {
   const points = Array.from({ length: 16 }, (_, i) => {
@@ -165,7 +168,7 @@ export function renderBoard(state, opts = {}) {
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       const dx = b.x - a.x, dy = b.y - a.y;
       const len = Math.hypot(dx, dy) || 1;
-      const bend = Math.min(60, len * 0.25);
+      const bend = SEA_BENDS[`${l.a}|${l.b}`] ?? Math.min(60, len * 0.25);
       const cx = mx + (dy / len) * bend, cy = my - (dx / len) * bend;
       d = `M${a.x},${a.y}Q${cx.toFixed(1)},${cy.toFixed(1)} ${b.x},${b.y}`;
     } else {

@@ -16,7 +16,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
   // Money
   startingSilver: 20,
-  tyreSilver: 35, // Baal of Tyre's starting silver (Mark, 2026-12-25)
+  tyreSilver: 28, // Baal of Tyre's starting silver (35 on 2026-12-25; 28 with two more sea lanes, 2026-12-26)
+  egyptSilver: 28, // Psamtik's starting silver (2026-12-26)
   develop: true, // Develop action: skip levels for 1 iron each (Mark, 2026-12-24)
   developRows: true, // skipped levels count towards rows (Mark, 2026-12-24)
   rulers: true, // players draft rulers, last player first: home region doubles majority points, plus a power (Mark, 2026-12-25)

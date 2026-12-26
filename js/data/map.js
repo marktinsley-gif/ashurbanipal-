@@ -132,6 +132,7 @@ export const LINKS = [
   L('pelusium', 'gaza'),
   // Sea lanes
   L('tyre', 'tanis', 'sea'), L('byblos', 'sais', 'sea'), L('sidon', 'pelusium', 'sea'), L('arwad', 'tyre', 'sea'), L('ur', 'liyan', 'sea'),
+  L('tyre', 'pelusium', 'sea'), L('sidon', 'sais', 'sea'), // added 2026-12-26 so Tyrian ships have sea lanes to use
   // River routes. Tigris: rafts on inflated skins carried goods downstream from Nineveh.
   L('nineveh', 'kalhu', 'river'), L('kalhu', 'assur', 'river'), L('assur', 'durkurigalzu', 'river'),
   // Euphrates: boats came down from Carchemish to Sippar, Babylon and the south.

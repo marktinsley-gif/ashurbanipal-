@@ -2,6 +2,8 @@
 // Completing a row lets you take any tile still available.
 
 import { BUILDING_NAMES, GOOD_NAMES, GOODS } from '../data/map.js';
+// One unit of each good, for tile texts.
+const GOOD_UNIT = { G: 'sack of grain', T: 'bale of textiles', I: 'bar of iron', H: 'horse', C: 'cedar log', P: 'ingot of copper' };
 
 export const TECH_GROUPS = [
   { id: 'dice', name: 'Dice' },
@@ -21,9 +23,9 @@ export const TECHS = [
   { id: 'pts3', group: 'points', name: 'Royal favour (3)', text: 'Score 3 points now.', points: 3 },
   { id: 'pts2', group: 'points', name: 'Royal favour (2)', text: 'Score 2 points now.', points: 2 },
   ...GOODS.map((g) => ({ id: 'd' + g, group: 'discount', good: g, name: `${BUILDING_NAMES[g]} builders`, text: `Your ${BUILDING_NAMES[g].toLowerCase().replace(/s?$/, 's')} need one fewer good (so level 1 and 2 ones are free).` })),
-  ...GOODS.map((g) => ({ id: 'x' + g, group: 'boost', good: g, name: `${GOOD_NAMES[g]} trade`, text: `+1 silver for each ${GOOD_NAMES[g].toLowerCase()} your buildings sell.` })),
+  ...GOODS.map((g) => ({ id: 'x' + g, group: 'boost', good: g, name: `${GOOD_NAMES[g]} trade`, text: `+1 silver for each ${GOOD_UNIT[g]} your buildings sell.` })),
   { id: 'dual', group: 'connect', name: 'Road gangs', text: 'When you connect, you may build a second connection in the other die’s region (paid in full).' },
-  { id: 'sealanes', group: 'connect', name: 'Phoenician pilots', text: 'You may build sea lanes (and river routes, if the map gets them).' },
+  { id: 'sealanes', group: 'connect', name: 'Phoenician pilots', text: 'You may build sea lanes and river routes.' },
   { id: 'cheaproad', group: 'connect', name: 'Royal road', text: 'Your connections need one fewer good.' },
   { id: 'borrow', group: 'connect', name: 'Caravan treaty', text: 'For longest route, one other player’s connection counts as yours too (the one that helps you most).' },
 ];

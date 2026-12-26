@@ -2,7 +2,7 @@
 // Everything is redrawn from the current state on each change.
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
-import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
+import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACES, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
 import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, optionsFor, pairChoices } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID, TECH_GROUPS } from '../engine/techs.js';
@@ -41,20 +41,21 @@ function store(patch) {
   }
 }
 
-// Releases that moved the building spaces and changed some defaults. Games saved before one
+// Releases that changed the map and some defaults. Games saved before one
 // can't be replayed on the new map, and old custom values would hide the new numbers.
 const REBALANCED = {
   3: ['roundsPerEra', 'buildingPoints', 'pointsByType', 'recipes'], // 121 spaces
   4: ['buildingPoints', 'pointsByType'], // 92 spaces
+  5: ['tyreSilver'], // two more sea lanes
 };
-const RULES_VERSION = 4;
+const RULES_VERSION = 5;
 function migrate() {
   const old = load();
   const from = old.rules ?? 0;
   if (from >= RULES_VERSION) return;
   const stale = new Set(Object.entries(REBALANCED).flatMap(([v, keys]) => (Number(v) > from ? keys : [])));
   const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !stale.has(k)));
-  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, hosted: null });
+  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, hosted: null });
 }
 migrate();
 
@@ -139,7 +140,7 @@ function renderHome() {
     ['settings', 'Placeholder numbers'],
     ['rules', 'Rules'],
   ];
-  const resume = load().game4;
+  const resume = load().game5;
   let body = '';
   if (app.tab === 'play') {
     body = `
@@ -174,7 +175,7 @@ function renderHome() {
   return `
   <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650 BC.</p>${nameArt()}</div>${skylineArt()}</header>
   <main class="home">
-    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">46 real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Stars are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
+    <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${app.zoom ? `<div class="zoom-bar"><button class="zoom-out" id="zoom-out">← Full map</button><p>Or tap open land to zoom out</p></div>` : '<p class="zoom-hint">Click or tap a region to zoom in</p>'}<p class="caption">${PLACES.length} real towns of the period. Squares are build spots, coloured by what may be built there: ${GOODS.map((g) => `${goodChip(g)} ${BUILDING_NAMES[g].toLowerCase()}`).join(', ')}. Stars are capitals and markets. Dashed lines are roads, dotted blue lines are sea lanes, and each stretch of river between two river towns is a river route.</p></section>
     <section class="panel">
       <nav class="tabs" role="tablist">${tabs.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`).join('')}</nav>
       ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
@@ -597,7 +598,7 @@ function onChange() {
     app.ctl = app.table;
     app.screen = 'game';
   }
-  if (app.ctl instanceof GameController && !app.online) store({ game4: app.ctl.save() }); // game4: saved on the 92-space map (2026-12-25)
+  if (app.ctl instanceof GameController && !app.online) store({ game5: app.ctl.save() }); // game5: saved on the map with 5 sea lanes (2026-12-26)
   if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: { ...app.ctl.save(), table: app.table.saveData() } });
   // A choice made before the state moved on no longer applies.
   const s = viewState();
@@ -721,7 +722,7 @@ document.addEventListener('click', (e) => {
   }
   switch (el.id) {
     case 'resume':
-      startLocal(load().game4);
+      startLocal(load().game5);
       return;
     case 'reset-settings':
       app.settings = mergeSettings(null);
