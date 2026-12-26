@@ -529,7 +529,7 @@ function renderDraft(s) {
   <main class="draft">
     <section class="panel">
       <h2>${title}</h2>
-      <p class="muted small">The last player picks first. Your home region scores double majority points for you, and you get your ruler’s power. The game starts once everyone has a ruler${s.schedule.length ? '' : ', and the scoring order is drawn then'}.</p>
+      <p class="muted small">The last player picks first. Your home region scores double majority points for you (except Ashurbanipal), and you get your ruler’s power. The game starts once everyone has a ruler${s.schedule.length ? '' : ', and the scoring order is drawn then'}.</p>
       <ol class="picks">${picks}</ol>
     </section>
     ${mine && p.type === 'tech' ? renderTurnPanel(s) : `<section class="panel"><div class="steles">${cards}</div></section>`}

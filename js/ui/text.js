@@ -23,6 +23,7 @@ export const SETTING_LABELS = {
   rulers: 'Rulers drafted at the start (true or false)',
   leadersScoreLater: 'First two scoring regions are never a player’s home region (true or false)',
   homeMultiplier: 'Majority points multiplier in your ruler’s home region',
+  assyriaHomeMultiplier: 'Majority points multiplier in Assyria for Ashurbanipal',
   homeEveryEra: 'Home region also scores for you every era (true or false; test option)',
   develop: 'Develop action on (true or false)',
   developRows: 'Skipped levels count towards rows (true or false)',
@@ -117,7 +118,7 @@ export const RULES_HTML = `
 </ul>
 
 <h3>End of era scoring</h3>
-<p>At the end of each era two regions score. In each, the players with the most buildings there win points: 8, 4, 2 and 0 in the era's first region, and 4, 2, 0 and 0 in its second. You need at least one building in a region to score there. Ties are broken by the number of your connections touching the region; players still tied share the points of their places, rounded down. Each player's ruler's <b>home region</b> scores double for them.</p>
+<p>At the end of each era two regions score. In each, the players with the most buildings there win points: 8, 4, 2 and 0 in the era's first region, and 4, 2, 0 and 0 in its second. You need at least one building in a region to score there. Ashurbanipal wins every tie. Other ties are broken by the number of your connections touching the region; players still tied share the points of their places, rounded down. Each player's ruler's <b>home region</b> scores double for them, except Ashurbanipal's.</p>
 <p>An era's second region is the next era's first. The order is random, except that the first two regions are never a player's home region, so nobody's home scores before the end of era 2.</p>
 
 <h3>End of game scoring</h3>
@@ -128,9 +129,9 @@ export const RULES_HTML = `
 <p>The player with the most points wins.</p>
 
 <h3>Rulers</h3>
-<p>Each player is one of six rulers, chosen at the start. Your ruler's home region scores double majority points for you, and you get your ruler's power:</p>
+<p>Each player is one of six rulers, chosen at the start. Your ruler's home region scores double majority points for you (except Ashurbanipal), and you get your ruler's power:</p>
 <ul>
-<li><b>Ashurbanipal of Assyria</b>, Assyria's armies: you win every tie for a majority that is still tied after connections are counted, in any region.</li>
+<li><b>Ashurbanipal of Assyria</b>, Assyria's armies: you win every tie for a majority, in any region, before connections are counted. Your home region does not score double, since your armies count everywhere.</li>
 <li><b>Shamash-shum-ukin of Babylonia</b>, Babylon's scribes: start with a building discount tile of your choice.</li>
 <li><b>Psamtik I of Egypt</b>, Lord of the Nile: start with 28 silver and a level 1 farm in Memphis. Build river routes without the Phoenician pilots tile; each use of one of your river routes gives you 1 extra point.</li>
 <li><b>Teumman of Elam</b>, Elamite raids: once per era, set the shared die you were handed to any number before you use it.</li>

@@ -2,7 +2,7 @@
 // region dice, player cards, the era track, market prices, new moves on the map and final scores.
 import { GOODS, GOOD_NAMES, BUILDING_NAMES, REGIONS, REGION_BY_ID } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
-import { LEVELS, presence, routeLeaders } from '../engine/game.js';
+import { LEVELS, homeFactor, presence, routeLeaders } from '../engine/game.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { GOOD_COLOURS, PLAYER_COLOURS } from './board.js';
 import { iconSvg } from './icons.js';
@@ -59,7 +59,7 @@ export function playerCards(s, h) {
       <dl class="pc-stats"><div><dt>Silver</dt><dd>${p.silver}</dd></div><div><dt>Rows</dt><dd>${p.rows}</dd></div><div title="Longest route of their own connections: worth ${route.points[i]} points if the game ended now"><dt>Route</dt><dd>${route.lengths[i]}${lead ? '<i aria-label="longest">★</i>' : ''}</dd></div></dl>
       <div class="pc-cols">${GOODS.map((g) => `<div title="${BUILDING_NAMES[g]}: level ${p.board[g]} of ${LEVELS}">${h.goodChip(g)}<b>${p.board[g]}</b></div>`).join('')}</div>
       ${p.techs.length ? `<div class="pc-techs">${p.techs.map((t) => `<span title="${TECH_BY_ID[t].name}: ${h.esc(TECH_BY_ID[t].text)}">${emblem(t, 32)}</span>`).join('')}</div>` : ''}
-      ${r ? `<details class="pc-power" data-power-of="${p.home}" ${opened.has(p.home) ? 'open' : ''}><summary>${h.esc(r.title)}</summary><p>${h.esc(r.name)}, ${REGION_BY_ID[p.home].name}. ${h.esc(r.text)} Double majority points in ${REGION_BY_ID[p.home].name}.</p></details>` : ''}
+      ${r ? `<details class="pc-power" data-power-of="${p.home}" ${opened.has(p.home) ? 'open' : ''}><summary>${h.esc(r.title)}</summary><p>${h.esc(r.name)}, ${REGION_BY_ID[p.home].name}. ${h.esc(r.text)}${homeFactor(s, i) > 1 ? ` Double majority points in ${REGION_BY_ID[p.home].name}.` : ''}</p></details>` : ''}
     </article>`;
   }).join('')}</section>`;
 }

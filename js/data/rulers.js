@@ -2,7 +2,7 @@
 // scores double majority points for them, and they get the ruler's power.
 // Balanced in simulation (all rulers 20-33% wins, 4 players).
 export const RULERS = [
-  { home: 'AS', name: 'Ashurbanipal', power: 'military', title: 'Assyria’s armies', text: 'You win every tie for a majority that is still tied after connections are counted, in any region.' },
+  { home: 'AS', name: 'Ashurbanipal', power: 'military2', title: 'Assyria’s armies', text: 'You win every tie for a majority, in any region, before connections are counted. Your home region does not score double.' },
   { home: 'BA', name: 'Shamash-shum-ukin', power: 'library', title: 'Babylon’s scribes', text: 'Start the game with a building discount tile of your choice.' },
   { home: 'EG', name: 'Psamtik I', power: 'nile4', title: 'Lord of the Nile', text: 'Start with 28 silver and a level 1 farm in Memphis. Build river routes without the Phoenician pilots tile; each use of one of your river routes gives you 1 extra point.' },
   { home: 'EL', name: 'Teumman', power: 'raids', title: 'Elamite raids', text: 'Once per era, set the shared die you were handed to any number before you use it.' },

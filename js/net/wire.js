@@ -5,7 +5,7 @@
 import { mergeSettings } from '../engine/settings.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
 
-export const PROTOCOL = 12; // 12: two more sea lanes (2026-12-26)
+export const PROTOCOL = 13; // 13: Ashurbanipal wins every tie, home not doubled (2026-12-26)
 export const PRESENCE_LIMIT = 4096;
 export const ROOM_PREFIX = 'assyria-';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

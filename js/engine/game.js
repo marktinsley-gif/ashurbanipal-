@@ -888,6 +888,11 @@ export function presence(state, region) {
   return rows;
 }
 
+/** How much a player's home region multiplies their majority points: Ashurbanipal's home is not doubled (Mark, 2026-12-26). */
+export function homeFactor(state, player) {
+  return state.players[player].power === 'military2' ? state.settings.assyriaHomeMultiplier ?? 1 : state.settings.homeMultiplier ?? 2;
+}
+
 /** Points for a region's majority: ties share the places' points, rounded down. */
 export function majorityPoints(state, region, table) {
   const rows = presence(state, region).filter((r) => r.buildings > 0);
@@ -919,7 +924,7 @@ function scoreEra(state) {
     [s.secondary, state.settings.secondaryPoints, 'second'],
   ]) {
     // Home regions (test, Mark 2026-12-25): a player's home region scores multiplied for them.
-    const pts = majorityPoints(state, region, table).map((n, i) => (state.players[i].home === region ? n * (state.settings.homeMultiplier ?? 2) : n));
+    const pts = majorityPoints(state, region, table).map((n, i) => (state.players[i].home === region ? n * homeFactor(state, i) : n));
     pts.forEach((n, i) => {
       state.players[i].points += n;
       state.players[i].from.eras += n;

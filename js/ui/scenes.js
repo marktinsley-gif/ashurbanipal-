@@ -1,7 +1,7 @@
 // Scenes and hints: the ruler steles, what each action offers, the end of an era and the list of moves.
 import { GOODS, BUILDING_NAMES, REGIONS, REGION_BY_ID } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
-import { majorityPoints, optionsFor } from '../engine/game.js';
+import { homeFactor, majorityPoints, optionsFor } from '../engine/game.js';
 import { TECHS } from '../engine/techs.js';
 import { rosette, skylineArt } from './art.js';
 import { PLAYER_COLOURS } from './board.js';
@@ -56,7 +56,7 @@ export function justRolled(s) {
 // ------------------------------------------------------------------ points if the era ended now
 
 /** Points a region would pay each player if the era ended now, with home regions doubled. */
-export const projected = (s, rid, table) => majorityPoints(s, rid, table).map((n, i) => (s.players[i].home === rid ? n * (s.settings.homeMultiplier ?? 2) : n));
+export const projected = (s, rid, table) => majorityPoints(s, rid, table).map((n, i) => (s.players[i].home === rid ? n * homeFactor(s, i) : n));
 
 // ------------------------------------------------------------------ end of an era
 
@@ -74,7 +74,7 @@ export function eraScene(s, h) {
   const part = (rid, label) => {
     const seg = text.split(`${REGION_BY_ID[rid].name} (${label}): `)[1]?.split(/\. [A-Z][a-z]+ \(|\.$/)[0] ?? '';
     const got = s.players.map((p, i) => ({ i, n: Number(seg.match(new RegExp(`(?:^|, )${re(p.name)} (\\d+)`))?.[1] ?? 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
-    return `<section><h3>${regionDie(dieOf(rid), 34)}${REGION_BY_ID[rid].name}</h3>${got.length ? `<ol>${got.map((x) => `<li>${h.portrait(s.players[x.i].home, 'es-face')}<span>${h.pchip(x.i)}${h.esc(s.players[x.i].name)}${s.players[x.i].home === rid ? '<small>home region, doubled</small>' : ''}</span><b>+${x.n}</b></li>`).join('')}</ol>` : '<p class="muted">Nobody has buildings here.</p>'}</section>`;
+    return `<section><h3>${regionDie(dieOf(rid), 34)}${REGION_BY_ID[rid].name}</h3>${got.length ? `<ol>${got.map((x) => `<li>${h.portrait(s.players[x.i].home, 'es-face')}<span>${h.pchip(x.i)}${h.esc(s.players[x.i].name)}${s.players[x.i].home === rid && homeFactor(s, x.i) > 1 ? '<small>home region, doubled</small>' : ''}</span><b>+${x.n}</b></li>`).join('')}</ol>` : '<p class="muted">Nobody has buildings here.</p>'}</section>`;
   };
   const order = s.players.map((p, i) => i).sort((a, b) => s.players[b].points - s.players[a].points);
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="era-h"><div class="dialog erascene">

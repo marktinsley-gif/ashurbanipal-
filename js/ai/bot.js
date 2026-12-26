@@ -4,7 +4,7 @@
 
 import { GOODS, LINKS, PLACE_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, majorityPoints, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
+import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
 import { nextFloat } from '../engine/rng.js';
 import { TUNED } from './tuned.js';
 
@@ -105,7 +105,7 @@ function majorityValue(state, region, player) {
 function majorityGain(state, region, player, spot, kind, level) {
   const sched = state.schedule;
   const st = state.settings;
-  const mult = (i) => (state.players[i].home === region ? st.homeMultiplier ?? 2 : 1);
+  const mult = (i) => (state.players[i].home === region ? homeFactor(state, i) : 1);
   let after = null;
   let v = 0;
   for (let e = state.era; e < sched.length; e++) {
@@ -146,7 +146,7 @@ function value(state, player, kind, region, t, style) {
     v += Math.max(0, pointsOf(st, kind, ahead) - pointsOf(st, kind, lvl)) * 0.25 * left * w(style, 'late');
     const presence = kind === 'C' && st.lumberDoubleFrom && lvl >= st.lumberDoubleFrom ? 2 : 1;
     if (t.spot !== undefined && tw('exactMaj') > 0) v += majorityGain(state, region, player, t.spot, kind, lvl) * w(style, 'majority');
-    else v += majorityValue(state, region, player) * presence * w(style, 'majority') * (p.home === region ? state.settings.homeMultiplier ?? 2 : 1);
+    else v += majorityValue(state, region, player) * presence * w(style, 'majority') * (p.home === region ? homeFactor(state, player) : 1);
     v += outputOf(st, kind, lvl) * state.prices[region][kind] * left * 2.5 * sv * w(style, 'produce') ** 0.5;
     if (kind === 'H' && (st.stablesFreeRoad ?? []).includes(lvl)) v += (1 + 2.5 * left) * w(style, 'connect');
     if (kind === 'P' && (st.copperTech ?? []).includes(lvl)) v += (2 + 5 * left) * w(style, 'tech');
