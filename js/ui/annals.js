@@ -3,6 +3,7 @@
 import { BUILDING_NAMES, GOODS, PLACE_BY_ID, REGION_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
 import { routeLeaders } from '../engine/game.js';
+import { PLAYER_COLOURS } from './board.js';
 
 const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** What each player did, taken from the finished game. */
@@ -86,10 +87,9 @@ function wrap(c, text, width) {
   return out;
 }
 /** Draws a player's tablet on a canvas. */
-export async function drawTablet(canvas, s, i, colour) {
-  const words = inscription(s, i);
+async function drawTablet(canvas, words, home, colour) {
   const turn = (canvas.turn = (canvas.turn ?? 0) + 1);
-  const [face] = await Promise.all([s.players[i].home ? drawing(`ruler-${s.players[i].home}`) : null, document.fonts.load('40px Marcellus'), document.fonts.load("36px 'Alegreya Sans'")]);
+  const [face] = await Promise.all([home ? drawing(`ruler-${home}`) : null, document.fonts.load('40px Marcellus'), document.fonts.load("36px 'Alegreya Sans'")]);
   if (canvas.turn !== turn) return; // another tablet was asked for meanwhile
   canvas.width = W;
   canvas.height = H;
@@ -172,31 +172,36 @@ export function annals(s, h) {
   return `<ul class="an-titles">${s.result.ranking.map((i) => `<li>${h.portrait(s.players[i].home, 'an-face')}<span><b>${t[i].name}</b><small>${h.pchip(i)}${h.esc(s.players[i].name)}, ${t[i].say}</small></span></li>`).join('')}</ul>
     <button id="an-open">Read the royal tablets</button>`;
 }
-/** The tablet opens over the page, outside the part that is redrawn. */
-export function installAnnals(state, colours, h) {
-  const show = async (i) => {
-    const s = state();
-    document.querySelectorAll('#annals [data-tablet]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.tablet) === i));
-    await drawTablet(document.querySelector('#annals canvas'), s, i, colours[i]);
+/** Opens the tablets of a game: { ranking, players: [{ name, home, words }] }. It sits outside the part of the page that is redrawn. */
+export function openTablets(game, h) {
+  closeTablets();
+  document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="annals"><div class="dialog an-dialog" role="dialog" aria-modal="true" aria-label="The royal tablets"><nav>${game.ranking.map((i) => `<button data-tablet="${i}">${h.pchip(i)}${h.esc(game.players[i].name)}</button>`).join('')}</nav><canvas></canvas><div class="buttons"><button class="primary" id="an-share">Share or save the picture</button><button id="an-close">Close</button></div></div></div>`);
+  const box = document.getElementById('annals');
+  const show = (i) => {
+    box.querySelectorAll('[data-tablet]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.tablet) === i));
+    drawTablet(box.querySelector('canvas'), game.players[i].words, game.players[i].home, PLAYER_COLOURS[i]);
   };
-  const close = () => document.getElementById('annals')?.remove();
-  document.addEventListener('click', async (e) => {
-    const s = state();
+  box.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (b?.id === 'an-open' && s?.result) {
-      close();
-      document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="annals"><div class="dialog an-dialog" role="dialog" aria-modal="true" aria-label="The royal tablets"><nav>${s.result.ranking.map((i) => `<button data-tablet="${i}">${h.pchip(i)}${h.esc(s.players[i].name)}</button>`).join('')}</nav><canvas></canvas><div class="buttons"><button class="primary" id="an-share">Share or save the picture</button><button id="an-close">Close</button></div></div></div>`);
-      show(s.result.ranking[0]);
-    } else if (b?.dataset.tablet !== undefined && b.closest('#annals')) show(Number(b.dataset.tablet));
-    else if (b?.id === 'an-close' || e.target.id === 'annals') close();
-    else if (b?.id === 'an-share') {
-      const blob = await new Promise((done) => { document.querySelector('#annals canvas').toBlob(done, 'image/png'); });
-      const file = new File([blob], 'royal-tablet.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* the player changed their mind */ } return; }
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }
+    if (b?.dataset.tablet !== undefined) show(Number(b.dataset.tablet));
+    else if (b?.id === 'an-close' || e.target === box) closeTablets();
+    else if (b?.id === 'an-share') share(box.querySelector('canvas'));
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  show(game.ranking[0]);
+}
+const closeTablets = () => document.getElementById('annals')?.remove();
+async function share(canvas) {
+  const blob = await new Promise((done) => { canvas.toBlob(done, 'image/png'); });
+  const file = new File([blob], 'royal-tablet.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* the player changed their mind */ } return; }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+export function installAnnals(state, h) {
+  document.addEventListener('click', (e) => {
+    const s = state();
+    if (e.target.closest('#an-open') && s?.result) openTablets({ ranking: s.result.ranking, players: s.players.map((p, i) => ({ name: p.name, home: p.home, words: inscription(s, i) })) }, h);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTablets(); });
 }
