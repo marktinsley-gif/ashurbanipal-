@@ -14,6 +14,7 @@ import { normalizeCode } from '../net/wire.js';
 import { RULES_HTML, SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
+import { installCards, lastMove, showCards } from './pictures.js';
 import { installQuickBar, updateQuickBar } from './quickbar.js';
 import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars, techCard } from './panels.js';
 import { choiceHint, closeEraScene, eraScene, justRolled, moveList, rowRosette, rulerName, stele, victory } from './scenes.js';
@@ -316,7 +317,7 @@ function renderTurnPanel(s) {
   if (!mine) {
     const thinking = app.ctl.thinking === p.player;
     const waiting = app.online === 'guest' && app.table?.sent === app.table?.moves;
-    return `<section class="turn"><h2 class="herald">${portrait(who.home, 'hr-face')}<span>${pchip(p.player)} ${esc(who.name)}’s turn${who.home ? ` <small>${esc(rulerName(who))}</small>` : ''}</span></h2>${renderDice(s, false)}<p class="muted">${waiting ? 'Sending your move…' : thinking ? 'Thinking…' : p.player === me() ? '' : 'Waiting…'}</p></section>`;
+    return `<section class="turn"><h2 class="herald">${portrait(who.home, 'hr-face')}<span>${pchip(p.player)} ${esc(who.name)}’s turn${who.home ? ` <small>${esc(rulerName(who))}</small>` : ''}</span></h2>${renderDice(s, false)}${lastMove(s, me(), H)}<p class="muted">${waiting ? 'Sending your move…' : thinking ? 'Thinking…' : p.player === me() ? '' : 'Waiting…'}</p></section>`;
   }
   if (p.type === 'tech') {
     return `<section class="turn"><h2>${p.src === 'ruler' ? 'Babylon’s scribes: choose your starting discount tile' : 'Row complete: choose a technology tile'}</h2>${TECH_GROUPS.map((g) => {
@@ -592,6 +593,7 @@ function render() {
   if (side2) side2.scrollTop = scroll;
   if (starting) window.scrollTo(0, 0);
   updateQuickBar(app.screen === 'game' ? now : null, me());
+  showCards(app.screen === 'game' ? now : null, me(), H);
 }
 
 function onChange() {
@@ -897,4 +899,5 @@ if (location.hash === '#debug') window.__debug = { app, render };
 
 installArt();
 installQuickBar();
+installCards();
 render();
