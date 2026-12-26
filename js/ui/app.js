@@ -14,8 +14,9 @@ import { normalizeCode } from '../net/wire.js';
 import { RULES_HTML, SETTING_LABELS } from './text.js';
 import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
+import { installQuickBar, updateQuickBar } from './quickbar.js';
 import { emblem, eraTrack, marketTable, newMoves, playerCards, regionDie, resultBars, techCard } from './panels.js';
-import { choiceHint, closeEraScene, eraScene, justRolled, moveList, stele } from './scenes.js';
+import { choiceHint, closeEraScene, eraScene, justRolled, moveList, rowRosette, rulerName, stele, victory } from './scenes.js';
 
 const KEY = 'assyria-playtest/v2';
 const SHORT = { G: 'Farm', T: 'Weaving', I: 'Forge', H: 'Stables', C: 'Lumber', P: 'Copper', connect: 'Connect', produce: 'Produce' };
@@ -315,7 +316,7 @@ function renderTurnPanel(s) {
   if (!mine) {
     const thinking = app.ctl.thinking === p.player;
     const waiting = app.online === 'guest' && app.table?.sent === app.table?.moves;
-    return `<section class="turn"><h2>${pchip(p.player)} ${esc(who.name)}’s turn</h2>${renderDice(s, false)}<p class="muted">${waiting ? 'Sending your move…' : thinking ? 'Thinking…' : p.player === me() ? '' : 'Waiting…'}</p></section>`;
+    return `<section class="turn"><h2 class="herald">${portrait(who.home, 'hr-face')}<span>${pchip(p.player)} ${esc(who.name)}’s turn${who.home ? ` <small>${esc(rulerName(who))}</small>` : ''}</span></h2>${renderDice(s, false)}<p class="muted">${waiting ? 'Sending your move…' : thinking ? 'Thinking…' : p.player === me() ? '' : 'Waiting…'}</p></section>`;
   }
   if (p.type === 'tech') {
     return `<section class="turn"><h2>${p.src === 'ruler' ? 'Babylon’s scribes: choose your starting discount tile' : 'Row complete: choose a technology tile'}</h2>${TECH_GROUPS.map((g) => {
@@ -357,7 +358,7 @@ function renderTurnPanel(s) {
     step = renderOptions(s);
   }
   return `<section class="turn">
-    <h2>Your turn <small>action ${s.acted + 1} of 2</small></h2>
+    <h2 class="herald">${portrait(who.home, 'hr-face')}<span>Your turn${who.home ? `, ${esc(rulerName(who))}` : ''} <small>action ${s.acted + 1} of 2</small></span></h2>
     ${renderDice(s, !sel.power || sel.power === 'reroll' || ['nudge', 'setdie'].includes(sel.power))}
     ${step}
     ${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}
@@ -464,7 +465,7 @@ function renderBoardPanel(s) {
         <span class="g"><span class="lg">makes ${out} · ${pts} pt${pts === 1 ? '' : 's'}</span><span class="sm"><b>×${out}</b> ${pts}pt</span></span>${perks.length ? `<span class="perk">${perks.join(' · ')}</span>` : ''}</td>`;
     }).join('');
     const done = p.rowsDone ? p.rowsDone.includes(lvl) : p.rows >= lvl;
-    return `<tr><th class="lv">${cuneiformNumber(lvl)}${lvl}</th>${cells}<td class="rowmark${done ? ' done' : ''}" title="Build level ${lvl} of all six buildings to take a technology tile">${done ? '✓<span class="lg"> tile</span>' : '<span class="lg">Tile</span>'}</td></tr>`;
+    return `<tr><th class="lv">${cuneiformNumber(lvl)}${lvl}</th>${cells}<td class="rowmark${done ? ' done' : ''}" title="Build level ${lvl} of all six buildings to take a technology tile">${done ? rowRosette() : '<span class="lg">Tile</span>'}</td></tr>`;
   }).join('');
   return `<section class="pboard" style="--pc:${PLAYER_COLOURS[who]};--pt:${who === 3 ? '#212121' : '#fff'}">
     <div class="pb-head">${portrait(p.home, 'portrait')}<h2>Player board</h2><div class="ptabs">${tabs}</div><span class="pb-sum">${coin(p.silver)} silver · ${p.points} pts · ${p.rows} row${p.rows === 1 ? '' : 's'} complete</span></div>
@@ -479,7 +480,7 @@ function renderResults(s) {
   const r = s.result;
   if (!r || !app.showResults) return '';
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="res-h"><div class="dialog">
-    <div class="crown">${portrait(s.players[r.ranking[0]].home, 'portrait')}<h2 id="res-h">${esc(s.players[r.ranking[0]].name)} wins</h2></div>
+    ${victory(s, H)}
     ${resultBars(s, H)}<table class="results"><thead><tr><th>Player</th><th>Eras</th><th>Tolls</th><th>Buildings</th><th>Longest route</th><th>Tiles</th><th>Forges</th><th>Total</th></tr></thead><tbody>
     ${r.ranking.map((i) => { const p = s.players[i]; return `<tr><th>${pchip(i)} ${esc(p.name)}</th><td>${p.from.eras}</td><td>${p.from.tolls}</td><td>${p.from.buildings}</td><td>${p.from.route ?? 0}</td><td>${p.from.techs ?? 0}</td><td>${p.from.forge ?? 0}</td><td><b>${p.points}</b></td></tr>`; }).join('')}
     </tbody></table>
@@ -590,6 +591,7 @@ function render() {
   const side2 = document.querySelector('.side');
   if (side2) side2.scrollTop = scroll;
   if (starting) window.scrollTo(0, 0);
+  updateQuickBar(app.screen === 'game' ? now : null, me());
 }
 
 function onChange() {
@@ -894,4 +896,5 @@ document.addEventListener('keydown', (e) => {
 if (location.hash === '#debug') window.__debug = { app, render };
 
 installArt();
+installQuickBar();
 render();

@@ -107,9 +107,6 @@
 :root .schedule h2 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 :root .schedule .wdisc { width: 74px; }
 :root .dialog { background: var(--band) 0 0 / auto 26px repeat-x, var(--panel); border-radius: 4px; padding-top: 40px; }
-.dialog .crown { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
-.dialog .crown .portrait { width: 92px; height: 92px; }
-.dialog .crown h2 { margin: 0; }
 @media (max-width: 600px) {
   .hero .words { padding-top: 18px; } .skyline { height: 150px; margin-top: 0; }
   .bar .cuneiform-name { display: none; }
@@ -127,7 +124,7 @@
 :root :is(.pl, .pb-head) { border-left-color: var(--pedge, var(--pc)); }
 :root .pboard td.built.built { border-color: var(--pedge, #0006); }
 .pchip { box-shadow: 0 0 0 1px light-dark(#0005, #ffffff73); }
-@media (max-width: 600px) { .overlay { padding: 8px; } .dialog { padding-inline: 12px; max-height: 100%; overflow: auto; } .results { font-size: 12px; } .results th, .results td { padding: 6px 2px; } .dialog .crown h2 { font-size: 24px; } }
+@media (max-width: 600px) { .overlay { padding: 8px; } .dialog { padding-inline: 12px; max-height: 100%; overflow: auto; } .results { font-size: 12px; } .results th, .results td { padding: 6px 2px; } }
 :root [style*='--pc:#fafafa'] td.skipped { background: repeating-linear-gradient(135deg, #d9d3bd 0 5px, #fff 5px 10px); border-color: #8b8468; }
 /* The map: painted terrain under region colours, rivers and roads. */
 :root .land { fill: transparent; pointer-events: all; }

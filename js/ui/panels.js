@@ -6,7 +6,7 @@ import { LEVELS, presence, routeLeaders } from '../engine/game.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { GOOD_COLOURS, PLAYER_COLOURS } from './board.js';
 import { iconSvg } from './icons.js';
-import { projected } from './scenes.js';
+import { projected, rulerName } from './scenes.js';
 
 // Which rulers' powers are unfolded, remembered because the page is redrawn on every move.
 const opened = new Set();
@@ -55,7 +55,7 @@ export function playerCards(s, h) {
     const lead = route.leaders.includes(i);
     const r = p.home ? RULER_BY_HOME[p.home] : null;
     return `<article class="pl pcard${s.pending?.player === i ? ' active' : ''}" style="--pc:${PLAYER_COLOURS[i]}">
-      <div class="pc-top">${h.portrait(p.home, 'pc-face')}<div class="pc-name"><b>${h.pchip(i)}${h.esc(p.name)}</b><span class="muted">${h.seatLabel(s, i)}</span></div><span class="pc-score${p.points === top ? ' leads' : ''}"><b>${p.points}</b><small>pts</small></span></div>
+      <div class="pc-top">${h.portrait(p.home, 'pc-face')}<div class="pc-name"><b>${h.pchip(i)}${h.esc(p.name)}</b><span class="muted">${p.home ? `${h.esc(rulerName(p))}<br>` : ''}${h.seatLabel(s, i)}</span></div><span class="pc-score${p.points === top ? ' leads' : ''}"><b>${p.points}</b><small>pts</small></span></div>
       <dl class="pc-stats"><div><dt>Silver</dt><dd>${p.silver}</dd></div><div><dt>Rows</dt><dd>${p.rows}</dd></div><div title="Longest route of their own connections: worth ${route.points[i]} points if the game ended now"><dt>Route</dt><dd>${route.lengths[i]}${lead ? '<i aria-label="longest">★</i>' : ''}</dd></div></dl>
       <div class="pc-cols">${GOODS.map((g) => `<div title="${BUILDING_NAMES[g]}: level ${p.board[g]} of ${LEVELS}">${h.goodChip(g)}<b>${p.board[g]}</b></div>`).join('')}</div>
       ${p.techs.length ? `<div class="pc-techs">${p.techs.map((t) => `<span title="${TECH_BY_ID[t].name}: ${h.esc(TECH_BY_ID[t].text)}">${emblem(t, 32)}</span>`).join('')}</div>` : ''}

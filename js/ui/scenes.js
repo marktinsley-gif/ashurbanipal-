@@ -1,10 +1,13 @@
 // Scenes and hints: the ruler steles, what each action offers, the end of an era and the list of moves.
 import { GOODS, BUILDING_NAMES, REGIONS, REGION_BY_ID } from '../data/map.js';
+import { RULER_BY_HOME } from '../data/rulers.js';
 import { majorityPoints, optionsFor } from '../engine/game.js';
 import { TECHS } from '../engine/techs.js';
+import { rosette, skylineArt } from './art.js';
 import { PLAYER_COLOURS } from './board.js';
 import { regionDie } from './panels.js';
 
+export const rulerName = (p) => RULER_BY_HOME[p.home]?.name ?? '';
 export const dieOf = (id) => REGIONS.findIndex((r) => r.id === id) + 1;
 
 // ------------------------------------------------------------------ ruler steles
@@ -110,4 +113,15 @@ export function moveList(s, h) {
     const who = l.p !== null && l.p !== undefined;
     return `<li style="--pc:${who ? PLAYER_COLOURS[l.p] : 'transparent'}"><span class="mv-i">${m.tile ? h.emblem(m.tile, 28) : m.icon ? h.actionIcon(m.icon) : ''}</span><div>${who ? `<small>${h.esc(s.players[l.p].name)}</small>` : ''}<b>${h.esc(m.head)}</b>${m.more ? `<span>${h.esc(m.more)}</span>` : ''}</div><span class="mv-c">${m.cost ? `<b class="${m.cost[0] === '+' ? 'up' : ''}">${m.cost}</b>` : ''}${m.pts ? `<small>+${m.pts} pt${m.pts === '1' ? '' : 's'}</small>` : ''}</span></li>`;
   }).join('')}</ol></section>`;
+}
+
+// ------------------------------------------------------------------ finished rows and the winner
+
+export const rowRosette = () => `<svg class="row-ros" viewBox="0 0 40 40" role="img" aria-label="Row complete, tile taken"><circle cx="20" cy="20" r="19" fill="#0d4a55"/>${rosette(20, 20, 17, '#f0c44c', '#fbf4df')}</svg>`;
+
+export function victory(s, h) {
+  const w = s.players[s.result.ranking[0]];
+  const r = RULER_BY_HOME[w.home];
+  return `<div class="victory">${skylineArt()}<div class="v-face">${h.portrait(w.home, 'v-port')}</div>
+    <h2 id="res-h">${h.esc(w.name)} wins</h2><p>${r ? `${h.esc(r.name)}${r.name.includes(' of ') ? '' : ` of ${REGION_BY_ID[w.home].name}`} is the greatest ruler of the age` : ''}</p></div>`;
 }

@@ -7,7 +7,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 const use = (id, cls, box, label) => `<svg class="${cls}" viewBox="${box}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><use href="#${id}"/></svg>`;
 
 /** A twelve-petalled rosette, the most common ornament of the palaces. */
-function rosette(cx, cy, r, petal, eye, n = 12) {
+export function rosette(cx, cy, r, petal, eye, n = 12) {
   const petals = range(n).map((i) => `<ellipse cx="${cx}" cy="${f1(cy - r * 0.62)}" rx="${f1(r * 0.17)}" ry="${f1(r * 0.36)}" transform="rotate(${(360 / n) * i} ${cx} ${cy})"/>`).join('');
   return `<g fill="${petal}">${petals}</g><circle cx="${cx}" cy="${cy}" r="${f1(r * 0.24)}" fill="${eye}"/>`;
 }
