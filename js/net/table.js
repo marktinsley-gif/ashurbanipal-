@@ -197,7 +197,9 @@ export class HostTable {
       }
     });
     const seated = new Set(this.seats.map((s) => s.peer).filter(Boolean));
-    for (const g of guests) {
+    // Friends the table recognises sit down before anyone it doesn't.
+    const known = this.started ? guests.filter((g) => this.ownSeat(g) >= 0) : [];
+    for (const g of new Set([...known, ...guests])) {
       if (seated.has(g.peer)) continue;
       const i = this.started ? this.returningSeat(g) : this.seats.findIndex((s, j) => j > 0 && s.kind === 'bot');
       if (i < 0) continue;
@@ -221,9 +223,19 @@ export class HostTable {
     }
   }
 
-  returningSeat(g) {
+  ownSeat(g) {
     const tok = typeof g.presence.tok === 'string' ? g.presence.tok : null;
     return this.seats.findIndex((s) => s.kind === 'remote' && !s.peer && ((g.by && s.by && g.by === s.by) || (tok && s.tok === tok)));
+  }
+
+  returningSeat(g) {
+    const own = this.ownSeat(g);
+    if (own >= 0) return own;
+    // A friend coming back from another browser or phone (an app's own browser, a cleared cache) can't be
+    // recognised, so they take the first friend's seat the computer is playing (Mark, 2026-12-26: a friend
+    // couldn't get back in). Not one that has only just emptied: after the host reloads, every seat is empty
+    // for a moment, and friends still at the table must get their own back first.
+    return this.seats.findIndex((s, i) => s.kind === 'remote' && !s.peer && Boolean(this.ctl?.away.has(i)));
   }
 
   startAway(seat, after = AWAY_AFTER_MS) {
@@ -232,7 +244,9 @@ export class HostTable {
       seat,
       setTimeout(() => {
         this.awayTimers.delete(seat);
-        if (!this.seats[seat].peer) this.ctl?.setAway(seat, true);
+        if (this.seats[seat].peer) return;
+        this.ctl?.setAway(seat, true);
+        this.reconcile(); // someone may be waiting for the seat
       }, after),
     );
   }

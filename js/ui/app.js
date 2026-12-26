@@ -289,7 +289,7 @@ function renderLobby() {
     searching: 'Looking for the table…',
     nohost: 'That table isn’t open at the moment. Check that your host still has the game open. We’ll keep looking.',
     lobby: `You're seated at ${esc(t.hostName)}'s table. Waiting for the host to start.`,
-    full: 'That table has no free seat.',
+    full: 'That table has no free seat right now. If you were playing, keep this page open: you should get your seat back within a minute.',
     gone: 'The host has closed the table.',
   }[status] ?? '';
   return `
