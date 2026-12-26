@@ -17,6 +17,7 @@ import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skyl
 import { installCards, lastMove, showCards } from './pictures.js';
 import { annals, installAnnals } from './annals.js';
 import { closeOpening, opening } from './eras.js';
+import { maybeTour, startTour, stopTour } from './gametour.js';
 import { hall, hallPage, installHall, remember } from './hall.js';
 import { feedbackButton, installFeedback } from './feedback.js';
 import { exploring, installHome, overview, tour } from './home.js';
@@ -637,6 +638,7 @@ function renderGame() {
     <span>${s.phase === 'over' ? 'Game over' : `Era ${s.era + 1} of ${s.settings.eras} · round ${s.round + 1} of ${s.settings.roundsPerEra}`}</span>
     ${renderStatus()}
     <button id="open-rules">Rules</button>
+    <button id="tour" title="A short tour of the game screen">Tour</button>
     <button id="sound" aria-pressed="${app.sound}" aria-label="Sound" title="${app.sound ? 'Sound is on' : 'Sound is off'}">${speaker(app.sound)}</button>
     <button id="menu">Leave game</button>
   </header>
@@ -681,6 +683,9 @@ function render() {
   playSounds(app.screen === 'game' ? now : null, me(), app.sound);
   updateQuickBar(app.screen === 'game' ? now : null, me());
   showCards(app.screen === 'game' ? now : null, me(), H);
+  // The first-game tour, once per device, when it's first your turn (Mark, 2026-12-26).
+  if (app.screen !== 'game') stopTour();
+  if (app.screen === 'game' && now && !drafting(now)) maybeTour(now.pending?.type === 'turn' && now.pending.player === me() && now.acted === 0, load().tourSeen, () => store({ tourSeen: true }));
 }
 
 function onChange() {
@@ -901,6 +906,9 @@ document.addEventListener('click', (e) => {
       return;
     case 'reopen':
       reopenTable(load().hosted);
+      return;
+    case 'tour':
+      startTour(() => store({ tourSeen: true }));
       return;
     case 'leave':
     case 'menu':

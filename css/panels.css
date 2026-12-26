@@ -104,3 +104,12 @@
 .po-bar em { font-size: 12px; opacity: .6; }
 .po-you { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .po-bar sup, .po-you sup, .payout p sup { font-size: .75em; }
+
+/* First-game tour (2026-12-26) */
+.gt-ring { position: absolute; z-index: 60; border: 3px solid var(--gold, #e0aa27); border-radius: 12px; box-shadow: 0 0 0 4000px rgb(0 0 0 / .35); pointer-events: none; transition: all .3s ease; }
+.gt-card { position: fixed; z-index: 61; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); padding: 14px 16px; border-radius: 12px; background: light-dark(#fffaf0, #1d2744); color: inherit; box-shadow: 0 10px 30px rgb(0 0 0 / .35); border: 2px solid var(--gold, #e0aa27); }
+.gt-card h3 { margin: 0 0 6px; }
+.gt-card p { margin: 0 0 8px; }
+.gt-n { font-size: 12px; opacity: .7; }
+.gt-b { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.gt-b .gt-skip:first-child { margin-right: auto; }
