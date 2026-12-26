@@ -6,6 +6,7 @@ import { LEVELS, presence, routeLeaders } from '../engine/game.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { GOOD_COLOURS, PLAYER_COLOURS } from './board.js';
 import { iconSvg } from './icons.js';
+import { projected } from './scenes.js';
 
 // Which rulers' powers are unfolded, remembered because the page is redrawn on every move.
 const opened = new Set();
@@ -74,13 +75,14 @@ export function eraTrack(s, h) {
   const e = over ? null : s.schedule[s.era];
   const table = (rid, pts) => {
     const pres = presence(s, rid);
+    const gain = projected(s, rid, s.settings[rid === e.primary ? 'primaryPoints' : 'secondaryPoints']);
     const most = Math.max(1, ...pres.map((x) => x.buildings));
     const order = pres.map((x, j) => ({ ...x, j })).filter((x) => x.buildings).sort((a, b) => b.buildings - a.buildings || a.j - b.j);
     return `<div class="et-reg">${regionDie(dieOf(rid), 24)}<b>${REGION_BY_ID[rid].name}</b><span class="et-pts">${pts.map((n) => `<i>${n}</i>`).join('')}</span>
-      <ul>${order.map((x) => `<li><span>${h.pchip(x.j)}${h.esc(s.players[x.j].name)}</span><i class="et-bar" style="width:${(x.buildings / most) * 100}%;background:${PLAYER_COLOURS[x.j]}"></i><b>${x.buildings}</b></li>`).join('') || '<li class="muted">Nobody has built here yet.</li>'}</ul></div>`;
+      <ul>${order.map((x) => `<li><span>${h.pchip(x.j)}${h.esc(s.players[x.j].name)}</span><i class="et-bar" style="width:${(x.buildings / most) * 100}%;background:${PLAYER_COLOURS[x.j]}"></i><b>${x.buildings}</b><span class="et-gain">${gain[x.j] ? `+${gain[x.j]} pts` : ''}</span></li>`).join('') || '<li class="muted">Nobody has built here yet.</li>'}</ul></div>`;
   };
   return `<section class="schedule etrack"><h2>Era scoring${h.disc()}</h2><ol class="et-steps">${s.schedule.map(step).join('')}</ol>
-    ${e ? `<p class="et-now"><b>Scoring at the end of era ${s.era + 1}</b> <span class="muted">most buildings first</span></p>${table(e.primary, s.settings.primaryPoints.filter(Boolean))}${table(e.secondary, s.settings.secondaryPoints.filter(Boolean))}` : ''}</section>`;
+    ${e ? `<p class="et-now"><b>Scoring at the end of era ${s.era + 1}</b> <span class="muted">buildings, and points if it ended now</span></p>${table(e.primary, s.settings.primaryPoints.filter(Boolean))}${table(e.secondary, s.settings.secondaryPoints.filter(Boolean))}` : ''}</section>`;
 }
 
 // ------------------------------------------------------------------ market
