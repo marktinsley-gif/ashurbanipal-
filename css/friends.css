@@ -1,0 +1,13 @@
+/* Playing with friends: the Install button and its steps, invitations, and feedback after a game (js/ui/install.js, share.js, feedback.js). */
+.home-tabs > [data-tab='rules'] { flex-basis: 150px; }
+@media (max-width: 400px) { .home-tabs > [data-tab='rules'] { flex-basis: 120px; } }
+.in-dialog h3 { margin: 16px 0 6px; font: 400 21px/1.2 'Marcellus', serif; } .in-dialog ol { margin: 0; padding-left: 24px; font-size: 17px; line-height: 1.45; } .in-dialog li { margin-bottom: 8px; }
+.in-dialog details { border-top: 1px solid var(--line); } .in-dialog summary { cursor: pointer; padding: 11px 0; }
+.invite .home-intro { margin-top: 0; } .invite form button { min-height: 50px; font-size: 18px; } .invite-more { margin-bottom: 0; }
+.share-row button { min-height: 48px; } .share-row + p:empty { display: none; }
+textarea { width: 100%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 16px; resize: vertical; }
+.fb-dialog fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .fb-dialog legend { margin-bottom: 4px; padding: 0; }
+.fb-dialog fieldset label { position: relative; display: block; } .fb-dialog fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fb-dialog fieldset span { display: grid; place-items: center; min-height: 46px; padding: 4px 8px; text-align: center; line-height: 1.2; border: 1px solid var(--line); border-radius: 8px; background: var(--cell); } .fb-dialog fieldset input:checked + span { background: var(--lapis); border-color: var(--lapis); color: #fff; font-weight: 700; } .fb-dialog fieldset input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+.fb-dialog p { margin: 0; } #fb-said:empty { display: none; } #fb-said { font-weight: 700; }
+@media (max-width: 600px) { .fb-dialog fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

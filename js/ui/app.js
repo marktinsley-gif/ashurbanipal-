@@ -18,9 +18,12 @@ import { installCards, lastMove, showCards } from './pictures.js';
 import { annals, installAnnals } from './annals.js';
 import { closeOpening, opening } from './eras.js';
 import { hall, hallPage, installHall, remember } from './hall.js';
+import { feedbackButton, installFeedback } from './feedback.js';
 import { exploring, installHome, overview, tour } from './home.js';
+import { installButton, installInstall } from './install.js';
 import { installLands, landPanel } from './lands.js';
 import { installRules, rules } from './rules.js';
+import { canShare, copyText, inviteLink, inviteText, invitedTo, markTable, shareText } from './share.js';
 import { library } from './library.js';
 import { showMotion } from './motion.js';
 import { installSound, playSounds, speaker } from './sound.js';
@@ -72,7 +75,7 @@ migrate();
 
 const saved = load();
 const app = {
-  screen: 'home', // home | lobby | game
+  screen: invitedTo() ? 'invite' : 'home', // home | invite | lobby | game
   tab: 'play',
   name: saved.name ?? 'Player 1',
   levels: saved.levels ?? ['normal', 'normal', 'normal'],
@@ -85,7 +88,8 @@ const app = {
   ctl: null, // GameController or GuestTable
   table: null, // HostTable or GuestTable when online
   online: null, // 'host' | 'guest' | null
-  joinCode: '',
+  joinCode: invitedTo() ?? '',
+  shared: '', // what became of the last invitation: shown under the invite buttons
   error: '',
   busy: false,
   roomAvailable: null,
@@ -131,6 +135,8 @@ function seatLabel(s, i) {
   return 'host';
 }
 
+/** The name to offer in the online forms: blank until the player has given one, so nobody joins as "Player 1". */
+const onlineName = () => esc(app.name === 'Player 1' ? '' : app.name);
 const plural = (n) => `${n} pt${n === 1 ? '' : 's'}`;
 const coin = (n) => `<span class="silver">${n}</span>`;
 const goodChip = (g) => iconChip(g, GOOD_COLOURS[g], GOOD_NAMES[g]);
@@ -167,15 +173,17 @@ function renderHome() {
   } else if (app.tab === 'online') {
     const avail = app.roomAvailable;
     body = `
-      <p>Host a table and share its five-letter code. Friends open this app, choose <b>Join a table</b> and type the code. Empty seats are played by the computer, and a computer stands in if a friend drops out.</p>
+      <p>Host a table and send your friends the link. It takes them straight to your table. Empty seats are played by the computer, and a computer stands in if a friend drops out.</p>
       ${avail === false ? `<p class="warn">Online play is not available in this view.</p>` : ''}
       <form id="host-form" class="stack-form">
-        <label>Your name <input id="host-name" value="${esc(app.name)}" maxlength="20" autocomplete="off"></label>
-        <button class="primary" type="submit" ${avail ? '' : 'disabled'}>Host a table</button>
+        <label>Your name <input id="host-name" value="${onlineName()}" maxlength="20" autocomplete="off" required></label>
+        <button class="primary" type="submit" ${avail && !app.busy ? '' : 'disabled'}>${app.busy ? 'Connecting…' : 'Host a table'}</button>
       </form>
+      <p>Been given a code instead of a link?</p>
       <form id="join-form" class="stack-form">
+        <label>Your name <input id="join-name" value="${onlineName()}" maxlength="20" autocomplete="off" required></label>
         <label>Table code <input id="join-code" value="${esc(app.joinCode)}" maxlength="7" autocomplete="off" placeholder="e.g. K7QXM" style="text-transform:uppercase"></label>
-        <button type="submit" ${avail ? '' : 'disabled'}>Join a table</button>
+        <button type="submit" ${avail && !app.busy ? '' : 'disabled'}>Join a table</button>
       </form>`;
   } else if (app.tab === 'hall') {
     body = hallPage(hall(), H);
@@ -189,7 +197,7 @@ function renderHome() {
   <main class="home">
     <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${exploring(app.zoom) ? zoomedIn(null) : tour(H)}</section>
     <section class="panel">${overview(app.settings)}
-      <nav class="tabs home-tabs" role="tablist">${tab('play', 'Play against computers')}${tab('online', 'Play with friends')}${tab('rules', 'Rules')}<span><button type="button" id="to-tour">Map tour</button>${tab('hall', 'Hall of kings')}${tab('settings', 'Test settings')}</span></nav>
+      <nav class="tabs home-tabs" role="tablist">${tab('play', 'Play against computers')}${tab('online', 'Play with friends')}${tab('rules', 'Rules')}${installButton()}<span><button type="button" id="to-tour">Map tour</button>${tab('hall', 'Hall of kings')}${tab('settings', 'Test settings')}</span></nav>
       ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
       ${body}
     </section>
@@ -234,15 +242,33 @@ function readSettingsForm() {
   return mergeSettings(out);
 }
 
-// ------------------------------------------------------------------ lobby
+// ------------------------------------------------------------------ invitation and lobby
+
+/** Where an invitation link leads: a name, and straight to the table. */
+function renderInvite() {
+  return `
+  <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>You’re invited to table <b>${esc(app.joinCode)}</b>.</p>${nameArt()}</div>${skylineArt()}</header>
+  <main class="lobby panel invite">
+    ${overview(app.settings)}
+    ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
+    ${app.roomAvailable === false ? '<p class="warn">Online play is not available in this view.</p>' : ''}
+    <form id="join-form" class="stack-form">
+      <label>Your name <input id="join-name" value="${onlineName()}" maxlength="20" autocomplete="off" required></label>
+      <button class="primary" type="submit" ${app.roomAvailable && !app.busy ? '' : 'disabled'}>${app.busy ? 'Joining…' : 'Join the table'}</button>
+    </form>
+    <div class="buttons invite-more"><button id="open-rules">Read the rules</button><button id="leave">Go to the start page</button></div>
+  </main>`;
+}
 
 function renderLobby() {
   const t = app.table;
   if (app.online === 'host') {
     return `
-    <header class="top"><h1>Your table</h1><p>Share this code with friends: <b class="code">${esc(t.code)}</b></p></header>
+    <header class="top"><h1>Your table</h1><p>Table code: <b class="code">${esc(t.code)}</b></p></header>
     <main class="lobby panel">
-      <p>Friends open this app, choose <b>Play with friends</b>, then <b>Join a table</b>, and type the code. They take the computer seats in order.</p>
+      <p>Send your friends the link, then wait here for them to join. They take the computer seats in order. Keep this page open during the game, because it runs on your device.</p>
+      <div class="buttons share-row">${canShare() ? '<button class="primary" id="invite">Invite friends</button>' : ''}<button id="copy-invite"${canShare() ? '' : ' class="primary"'}>Copy the invite link</button></div>
+      <p role="status">${esc(app.shared)}</p>
       <ol class="seats">${t.seats.map((s, i) => `<li>${pchip(i)} <b>${esc(s.name)}</b> <span class="muted">${s.kind === 'human' ? 'you, the host' : s.kind === 'remote' ? 'friend' : 'computer'}</span></li>`).join('')}</ol>
       ${t.connected() ? '' : '<p class="warn">Connecting…</p>'}
       ${t.lastError ? `<p class="warn">${esc(t.lastError)}</p>` : ''}
@@ -252,7 +278,7 @@ function renderLobby() {
   const status = t.status;
   const text = {
     searching: 'Looking for the table…',
-    nohost: 'No table with that code is open. Check the code with your host.',
+    nohost: 'That table isn’t open at the moment. Check that your host still has the game open. We’ll keep looking.',
     lobby: `You're seated at ${esc(t.hostName)}'s table. Waiting for the host to start.`,
     full: 'That table has no free seat.',
     gone: 'The host has closed the table.',
@@ -261,7 +287,7 @@ function renderLobby() {
   <header class="top"><h1>Table ${esc(t.code)}</h1><p>${text}</p></header>
   <main class="lobby panel">
     ${t.seats.length ? `<ol class="seats">${t.seats.map((s, i) => `<li>${pchip(i)} <b>${esc(s.name)}</b> <span class="muted">${i === t.you ? 'you' : s.kind === 'human' ? 'host' : s.kind === 'remote' ? 'friend' : 'computer'}</span></li>`).join('')}</ol>` : ''}
-    <div class="buttons"><button id="leave">Leave</button></div>
+    <div class="buttons"><button id="open-rules">Read the rules</button><button id="leave">Leave</button></div>
   </main>`;
 }
 
@@ -493,7 +519,7 @@ function renderResults(s) {
     ${r.ranking.map((i) => { const p = s.players[i]; return `<tr><th>${pchip(i)} ${esc(p.name)}</th><td>${p.from.eras}</td><td>${p.from.tolls}</td><td>${p.from.buildings}</td><td>${p.from.route ?? 0}</td><td>${p.from.techs ?? 0}</td><td>${p.from.forge ?? 0}</td><td><b>${p.points}</b></td></tr>`; }).join('')}
     </tbody></table>
     <p class="muted small">Buildings built: ${s.players.map((p) => `${esc(p.name)} ${GOODS.reduce((a, g) => a + p.board[g], 0)}`).join(', ')}.</p>
-    <div class="buttons"><button class="primary" id="new-game">Back to the start</button><button id="close-results">Look at the board</button></div>
+    <div class="buttons"><button class="primary" id="new-game">Back to the start</button>${feedbackButton()}<button id="close-results">Look at the board</button></div>
   </div></div>`;
 }
 
@@ -601,6 +627,7 @@ function render() {
   const side = document.querySelector('.side');
   const scroll = side ? side.scrollTop : 0;
   if (app.screen === 'home') root.innerHTML = renderHome();
+  else if (app.screen === 'invite') root.innerHTML = renderInvite();
   else if (app.screen === 'lobby') root.innerHTML = renderLobby();
   else root.innerHTML = renderGame();
   const side2 = document.querySelector('.side');
@@ -654,6 +681,8 @@ async function leave() {
   app.online = null;
   app.screen = 'home';
   app.error = '';
+  app.shared = '';
+  markTable(null);
   render();
 }
 
@@ -680,6 +709,8 @@ document.addEventListener('submit', async (e) => {
   } else if (id === 'host-form') {
     app.name = $('#host-name').value.trim().slice(0, 20) || 'Host';
     store({ name: app.name });
+    app.busy = true;
+    render();
     try {
       app.table = await HostTable.open({ name: app.name, botNames: BOT_NAMES, onChange: () => render() });
       app.online = 'host';
@@ -687,22 +718,29 @@ document.addEventListener('submit', async (e) => {
     } catch (err) {
       app.error = err instanceof OnlineError ? err.message : 'Could not open a table.';
     }
+    app.busy = false;
     render();
   } else if (id === 'join-form') {
-    const code = normalizeCode($('#join-code').value);
-    app.joinCode = $('#join-code').value;
+    app.name = $('#join-name').value.trim().slice(0, 20) || 'Friend';
+    store({ name: app.name });
+    app.joinCode = $('#join-code')?.value ?? app.joinCode; // an invitation already has its code
+    const code = normalizeCode(app.joinCode);
     if (!code) {
       app.error = 'A table code is five letters and digits.';
       render();
       return;
     }
+    app.busy = true;
+    render();
     try {
-      app.table = await GuestTable.join({ code, name: app.name || 'Friend', onChange });
+      app.table = await GuestTable.join({ code, name: app.name, onChange });
       app.online = 'guest';
       app.screen = 'lobby';
+      markTable(code);
     } catch (err) {
       app.error = err instanceof OnlineError ? err.message : 'Could not join that table.';
     }
+    app.busy = false;
     render();
   }
 });
@@ -714,6 +752,15 @@ document.addEventListener('change', (e) => {
     render();
   }
 });
+
+/** Sends an invitation, or copies its link, and says what happened. */
+async function invite(copyOnly) {
+  const { code } = app.table;
+  const link = inviteLink(code);
+  const how = copyOnly ? ((await copyText(link)) ? 'copied' : 'failed') : await shareText(inviteText(code));
+  app.shared = { shared: '', cancelled: '', copied: 'Copied. Paste it into a message to your friends.', failed: `Copy this link and send it: ${link}` }[how];
+  if (app.screen === 'lobby') render();
+}
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('button, [data-spot], [data-link], [data-zoom], [data-unzoom]');
@@ -747,6 +794,12 @@ document.addEventListener('click', (e) => {
     return;
   }
   switch (el.id) {
+    case 'invite':
+      invite(false);
+      return;
+    case 'copy-invite':
+      invite(true);
+      return;
     case 'resume':
       startLocal(load().game5);
       return;
@@ -925,6 +978,8 @@ installCards();
 installLands(render);
 installAnnals(viewState, H);
 installHall(hall, H);
+installFeedback(viewState, H);
+installInstall(() => { if (app.screen === 'home') render(); });
 installHome((region) => { app.zoom = region; render(); }, () => { app.tab = 'play'; render(); });
 document.addEventListener('click', (e) => {
   if (e.target.id === 'eo-ok') { closeOpening(); render(); }
