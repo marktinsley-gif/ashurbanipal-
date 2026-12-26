@@ -49,6 +49,7 @@ export function packState(s) {
     ra: s.raidEra ?? {},
     pe: s.pending,
     rs: s.result,
+    ...(s.phase === 'over' && s.stats ? { ss: s.stats } : {}), // end-of-game statistics, only then: messages have a size limit; older pages ignore it
   };
 }
 
@@ -97,6 +98,7 @@ export function unpackState(p, seats, log) {
     raidEra: p.ra && typeof p.ra === 'object' ? p.ra : {},
     pending: p.pe ?? null,
     result: p.rs ?? null,
+    ...(p.ss && typeof p.ss === 'object' && Array.isArray(p.ss.snap) ? { stats: p.ss } : {}),
     log: log.filter((l) => l !== undefined),
     lastScoring: null,
   };

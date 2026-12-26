@@ -16,6 +16,7 @@ import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 import { installCards, lastMove, showCards } from './pictures.js';
 import { annals, installAnnals } from './annals.js';
+import { hasStats, statsPage } from './gamestats.js';
 import { closeOpening, opening } from './eras.js';
 import { maybeTour, startTour, stopTour } from './gametour.js';
 import { hall, hallPage, installHall, remember } from './hall.js';
@@ -557,13 +558,17 @@ function renderBoardPanel(s) {
 function renderResults(s) {
   const r = s.result;
   if (!r || !app.showResults) return '';
+  if (app.showStats && hasStats(s)) {
+    return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="res-h"><div class="dialog">${statsPage(s, H)}
+    <div class="buttons"><button class="primary" id="hide-stats">Back to the results</button></div></div></div>`;
+  }
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="res-h"><div class="dialog">
     ${victory(s, H)}
     ${annals(s, H)}${resultBars(s, H)}<table class="results"><thead><tr><th>Player</th><th>Eras</th><th>Tolls</th><th>Buildings</th><th>Longest route</th><th>Tiles</th><th>Forges</th><th>Total</th></tr></thead><tbody>
     ${r.ranking.map((i) => { const p = s.players[i]; return `<tr><th>${pchip(i)} ${esc(p.name)}</th><td>${p.from.eras}</td><td>${p.from.tolls}</td><td>${p.from.buildings}</td><td>${p.from.route ?? 0}</td><td>${p.from.techs ?? 0}</td><td>${p.from.forge ?? 0}</td><td><b>${p.points}</b></td></tr>`; }).join('')}
     </tbody></table>
     <p class="muted small">Buildings built: ${s.players.map((p) => `${esc(p.name)} ${GOODS.reduce((a, g) => a + p.board[g], 0)}`).join(', ')}.</p>
-    <div class="buttons"><button class="primary" id="new-game">Back to the start</button>${feedbackButton()}<button id="close-results">Look at the board</button></div>
+    <div class="buttons"><button class="primary" id="new-game">Back to the start</button>${hasStats(s) ? '<button id="show-stats">Game stats</button>' : ''}${feedbackButton()}<button id="close-results">Look at the board</button></div>
   </div></div>`;
 }
 
@@ -915,7 +920,15 @@ document.addEventListener('click', (e) => {
     case 'new-game':
       leave();
       return;
+    case 'show-stats':
+    case 'hide-stats':
+      app.showStats = el.id === 'show-stats';
+      render();
+      document.querySelector('.overlay')?.scrollTo(0, 0);
+      document.querySelector('.overlay .dialog')?.scrollTo(0, 0);
+      return;
     case 'close-results':
+      app.showStats = false;
       app.showResults = false;
       render();
       return;

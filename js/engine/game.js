@@ -107,6 +107,7 @@ export function createGame(setup) {
     return state;
   }
   turnOrder(state).forEach((i) => rollHand(state, i));
+  if (!gameStats(state).snap.length) snapshot(state);
   startTurn(state);
   return state;
 }
@@ -143,6 +144,7 @@ function beginPlay(state) {
   }
   // Everyone rolls their dice for their first turn, in turn order.
   turnOrder(state).forEach((i) => rollHand(state, i));
+  if (!gameStats(state).snap.length) snapshot(state);
   startTurn(state);
 }
 
@@ -351,6 +353,7 @@ function purchase(state, player, place, goods, chosen = {}) {
 function pay(state, player, cost) {
   const p = state.players[player];
   p.silver -= cost.silver;
+  gameStats(state).spent[player] += cost.silver;
   for (const b of cost.buys) {
     const prices = state.prices[b.region];
     prices[b.good] = Math.min(state.settings.priceMax, prices[b.good] + b.qty);
@@ -358,11 +361,30 @@ function pay(state, player, cost) {
   payTolls(state, player, cost.tolls);
 }
 
+/**
+ * Game statistics for the end-of-game page (2026-12-26). Only recorded, never read by the rules.
+ * snap: silver and points of each player at the start and after every round;
+ * tolls[owner][payer]: points `owner` got from `payer` using their connections;
+ * ownSale / otherSale: silver from producing yourself / from others producing; spent: silver spent.
+ */
+export function gameStats(state) {
+  const n = state.players.length;
+  const zero = () => state.players.map(() => 0);
+  state.stats ??= { snap: [], tolls: state.players.map(() => zero()), ownSale: zero(), otherSale: zero(), spent: zero() };
+  if (state.stats.tolls.length !== n) state.stats.tolls = state.players.map(() => zero());
+  return state.stats;
+}
+
+function snapshot(state) {
+  gameStats(state).snap.push(state.players.map((p) => [p.silver, p.points]));
+}
+
 function payTolls(state, player, tolls) {
   const seen = new Set();
   for (const t of tolls) {
     if (seen.has(t.link)) continue;
     seen.add(t.link);
+    if (t.owner !== player && state.players[player]) gameStats(state).tolls[t.owner][player] += t.points;
     state.players[t.owner].points += t.points;
     state.players[t.owner].from.tolls += t.points;
     if (LINKS[t.link]?.kind === 'sea' && state.players[t.owner].power === 'tyre') state.players[t.owner].silver += 2;
@@ -909,6 +931,7 @@ function produce(state, player, region, choices = {}) {
   const prev = previewProduce(state, player, region, choices);
   prev.pay.forEach((n, i) => {
     state.players[i].silver += n;
+    gameStats(state)[i === player ? 'ownSale' : 'otherSale'][i] += n;
   });
   prev.tolls.forEach((t, owner) => payTolls(state, owner, t));
   // Forge job: each forge in the region scores points when it produces.
@@ -957,14 +980,17 @@ function endTurn(state) {
   state.turn = nextPlayer(state, state.turn);
   if (state.turn === turnOrder(state)[0]) {
     state.round++;
+    if (state.round < state.settings.roundsPerEra) snapshot(state);
     if (state.round >= state.settings.roundsPerEra) {
       scoreEra(state);
       state.round = 0;
       state.era++;
       if (state.era >= state.settings.eras) {
         finish(state);
+        snapshot(state);
         return;
       }
+      snapshot(state);
       inflate(state);
       const s = state.schedule[state.era];
       log(state, null, `Era ${state.era + 1} begins. ${REGION_BY_ID[s.primary].name} scores first, ${REGION_BY_ID[s.secondary].name} second.`, 'era');

@@ -113,3 +113,27 @@
 .gt-n { font-size: 12px; opacity: .7; }
 .gt-b { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .gt-b .gt-skip:first-child { margin-right: auto; }
+
+/* End-of-game stats page (2026-12-26) */
+.gstats h3 { margin: 18px 0 4px; }
+.gs-chart { margin: 14px 0 0; }
+.gs-chart figcaption { font-weight: 700; margin-bottom: 4px; }
+.gs-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.gs-grid { stroke: currentColor; opacity: .12; }
+.gs-era { stroke: currentColor; opacity: .3; stroke-dasharray: 3 4; }
+.gs-ax { fill: currentColor; opacity: .65; font-size: 11px; }
+.gs-name { fill: currentColor; font-size: 12px; font-weight: 600; }
+.gs-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.gs-halo { fill: none; stroke: #6d655a; stroke-width: 5; stroke-linejoin: round; }
+.gs-dot { stroke: #6d655a; stroke-width: 1; }
+.gs-hit { fill: transparent; cursor: crosshair; }
+.gs-cursor { stroke: currentColor; opacity: .45; }
+.gs-read { font-size: 13px; opacity: .8; min-height: 1.3em; margin: 4px 0 0; }
+.gs-high { margin: 6px 0 0; padding-left: 20px; }
+.gs-high li { margin: 3px 0; }
+.gs-tolls, .gs-silver { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+.gs-tolls th, .gs-tolls td, .gs-silver th, .gs-silver td { padding: 5px 6px; text-align: center; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.gs-tolls tbody th, .gs-silver tbody th { text-align: left; white-space: nowrap; }
+.gs-tolls thead th, .gs-silver thead th { font-size: 12px; font-weight: 600; vertical-align: bottom; }
+.gs-tolls td { background: rgb(224 170 39 / calc(var(--a, 0) * .55)); }
+.gs-tolls td.gs-self { background: color-mix(in srgb, currentColor 8%, transparent); }
