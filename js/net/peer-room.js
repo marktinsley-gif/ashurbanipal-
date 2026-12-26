@@ -10,6 +10,10 @@
 // For local tests, ?peerserver=host:port points at a private PeerJS server.
 
 const PREFIX = 'ashurbanipal-playtest-';
+// The host says "still here" this often. A page that dies suddenly sends no goodbye, so a friend who
+// misses several in a row connects again.
+const BEAT_MS = 4000;
+const MISSED_BEATS = 3;
 
 function peerOptions() {
   const opt = { debug: 0 };
@@ -77,7 +81,12 @@ export function peerLobby(Peer) {
 
 async function hostRoom(Peer, id) {
   const peer = new Peer(id, peerOptions());
-  await opened(peer);
+  try {
+    await opened(peer);
+  } catch (e) {
+    peer.destroy();
+    throw e;
+  }
   const me = peer.id;
   let mine = {};
   const conns = new Map(); // friend peer id -> data connection
@@ -85,6 +94,10 @@ async function hostRoom(Peer, id) {
   const peersChanged = emitter();
   const connChanged = emitter();
   let up = true;
+
+  const beat = setInterval(() => {
+    for (const c of conns.values()) if (c.open) c.send({ t: 'beat' });
+  }, BEAT_MS);
 
   const list = () => [[me, mine], ...[...shared].filter(([pid]) => conns.get(pid)?.open)];
   const broadcast = () => {
@@ -139,6 +152,7 @@ async function hostRoom(Peer, id) {
       changed();
     },
     async leave() {
+      clearInterval(beat);
       peer.destroy();
     },
   };
@@ -153,31 +167,50 @@ async function guestRoom(Peer, hostId) {
   let conn = null;
   let closed = false;
   let retry = null;
+  let missed = null; // beats missed in a row; null until this host has sent one
   const peersChanged = emitter();
   const connChanged = emitter();
 
   const connect = () => {
     if (closed) return;
     clearTimeout(retry);
+    missed = null;
+    const old = conn;
     const c = peer.connect(hostId, { reliable: true });
     conn = c;
+    old?.close();
+    // A host that has just vanished may never answer, and no error comes: ask again.
+    retry = setTimeout(connect, 12000);
+    if (!c) return; // cut off from the introduction server for a moment
     c.on('open', () => {
+      if (conn !== c) return;
+      clearTimeout(retry);
       c.send({ t: 'p', d: mine });
       connChanged.emit();
     });
     c.on('data', (msg) => {
+      if (conn !== c) return;
+      if (msg?.t === 'beat' || missed !== null) missed = 0;
       if (!msg || msg.t !== 'all' || !Array.isArray(msg.list)) return;
       others = msg.list.filter((e) => Array.isArray(e) && e[0] !== me && e[1] && typeof e[1] === 'object');
       peersChanged.emit();
     });
     c.on('close', () => {
       if (conn !== c) return;
+      clearTimeout(retry);
       others = [];
       peersChanged.emit();
       connChanged.emit();
       retry = setTimeout(connect, 3000);
     });
   };
+  const watch = setInterval(() => {
+    if (missed === null || ++missed <= MISSED_BEATS) return;
+    others = [];
+    connect();
+    peersChanged.emit();
+    connChanged.emit();
+  }, BEAT_MS);
   // The table may not be hosted yet, or the host may be reloading: keep trying.
   peer.on('error', (e) => {
     if (e?.type === 'peer-unavailable') {
@@ -200,6 +233,7 @@ async function guestRoom(Peer, hostId) {
     async leave() {
       closed = true;
       clearTimeout(retry);
+      clearInterval(watch);
       peer.destroy();
     },
   };

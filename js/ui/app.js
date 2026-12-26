@@ -20,6 +20,7 @@ import { closeOpening, opening } from './eras.js';
 import { hall, hallPage, installHall, remember } from './hall.js';
 import { feedbackButton, installFeedback } from './feedback.js';
 import { exploring, installHome, overview, tour } from './home.js';
+import { markHosting, openable, reopen, reopenNotice, wasHosting } from './hosting.js';
 import { installButton, installInstall } from './install.js';
 import { installLands, landPanel } from './lands.js';
 import { installRules, rules } from './rules.js';
@@ -75,7 +76,7 @@ migrate();
 
 const saved = load();
 const app = {
-  screen: invitedTo() ? 'invite' : 'home', // home | invite | lobby | game
+  screen: invitedTo() ? 'invite' : 'home', // home | invite | reopening | lobby | game
   tab: 'play',
   name: saved.name ?? 'Player 1',
   levels: saved.levels ?? ['normal', 'normal', 'normal'],
@@ -156,7 +157,7 @@ const zoomedIn = (s) => `<div class="zoom-bar"><button class="zoom-out" id="zoom
 
 function renderHome() {
   const tab = (id, label) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`;
-  const resume = load().game5;
+  const { game5: resume, hosted } = load();
   let body = '';
   if (app.tab === 'play') {
     body = `
@@ -196,7 +197,7 @@ function renderHome() {
   <header class="hero"><div class="words"><h1>Ashurbanipal’s world</h1><p>Trade, build and connect across six kingdoms, 650&nbsp;BC.</p>${nameArt()}</div>${skylineArt()}</header>
   <main class="home">
     <section class="map-wrap">${renderBoard(null, { zoom: app.zoom })}${exploring(app.zoom) ? zoomedIn(null) : tour(H)}</section>
-    <section class="panel">${overview(app.settings)}
+    <section class="panel">${openable(hosted) ? reopenNotice(hosted, H) : ''}${overview(app.settings)}
       <nav class="tabs home-tabs" role="tablist">${tab('play', 'Play against computers')}${tab('online', 'Play with friends')}${tab('rules', 'Rules')}${installButton()}<span><button type="button" id="to-tour">Map tour</button>${tab('hall', 'Hall of kings')}${tab('settings', 'Test settings')}</span></nav>
       ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
       ${body}
@@ -262,11 +263,16 @@ function renderInvite() {
 
 function renderLobby() {
   const t = app.table;
+  if (app.screen === 'reopening') {
+    return `
+    <header class="top"><h1>Your table</h1><p>Reopening your table…</p></header>
+    <main class="lobby panel"><p>This can take a minute or so. Your friends will come back to their seats by themselves, as long as they keep the game open.</p><div class="buttons"><button id="leave">Go to the start page</button></div></main>`;
+  }
   if (app.online === 'host') {
     return `
     <header class="top"><h1>Your table</h1><p>Table code: <b class="code">${esc(t.code)}</b></p></header>
     <main class="lobby panel">
-      <p>Send your friends the link, then wait here for them to join. They take the computer seats in order. Keep this page open during the game, because it runs on your device.</p>
+      <p>Send your friends the link, then wait here for them to join. They take the computer seats in order. The game runs on your device, so keep this page open. If it closes, come back to it here and carry on.</p>
       <div class="buttons share-row">${canShare() ? '<button class="primary" id="invite">Invite friends</button>' : ''}<button id="copy-invite"${canShare() ? '' : ' class="primary"'}>Copy the invite link</button></div>
       <p role="status">${esc(app.shared)}</p>
       <ol class="seats">${t.seats.map((s, i) => `<li>${pchip(i)} <b>${esc(s.name)}</b> <span class="muted">${s.kind === 'human' ? 'you, the host' : s.kind === 'remote' ? 'friend' : 'computer'}</span></li>`).join('')}</ol>
@@ -628,7 +634,7 @@ function render() {
   const scroll = side ? side.scrollTop : 0;
   if (app.screen === 'home') root.innerHTML = renderHome();
   else if (app.screen === 'invite') root.innerHTML = renderInvite();
-  else if (app.screen === 'lobby') root.innerHTML = renderLobby();
+  else if (app.screen === 'lobby' || app.screen === 'reopening') root.innerHTML = renderLobby();
   else root.innerHTML = renderGame();
   const side2 = document.querySelector('.side');
   if (side2) side2.scrollTop = scroll;
@@ -647,7 +653,7 @@ function onChange() {
     app.screen = 'game';
   }
   if (app.ctl instanceof GameController && !app.online) store({ game5: app.ctl.save() }); // game5: saved on the map with 5 sea lanes (2026-12-26)
-  if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: { ...app.ctl.save(), table: app.table.saveData() } });
+  if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: app.ctl.isOver ? null : { ...app.ctl.save(), table: app.table.saveData() } });
   // A choice made before the state moved on no longer applies.
   const s = viewState();
   if (s && app.sel.a !== null && (s.dice[app.sel.a]?.used || (app.sel.r !== null && s.dice[app.sel.r]?.used) || !myTurn())) resetSel();
@@ -673,7 +679,49 @@ function startLocal(fromSave) {
   onChange();
 }
 
+/** Runs a game for the friends at this device's table: a new one, or one saved before the page closed. */
+function hostGame(setup, history, gameId) {
+  app.ctl = new GameController({ setup, history, speed: app.speed, onChange, onError: (err) => console.error(err) });
+  app.table.attach(app.ctl, gameId);
+  app.screen = 'game';
+  app.showResults = true;
+  app.boardOf = null;
+  resetSel();
+  app.ctl.start();
+  onChange();
+}
+
+/** Brings back the table this device was hosting, with its game if one had started. */
+async function reopenTable(hosted) {
+  const attempt = {};
+  app.reopening = attempt;
+  app.screen = 'reopening';
+  app.error = '';
+  render();
+  let failed = '';
+  try {
+    const table = await reopen(hosted, { name: hosted.table.name ?? hosted.table.seats?.[0]?.name ?? app.name, botNames: BOT_NAMES, onChange: () => render() }, () => app.reopening !== attempt);
+    if (!table) return;
+    app.table = table;
+    app.online = 'host';
+    markHosting(true);
+    if (hosted.setup) hostGame(hosted.setup, hosted.history, hosted.table.gameId);
+    else app.screen = 'lobby';
+  } catch (err) {
+    console.warn(err);
+    failed = err instanceof OnlineError ? 'Could not reopen your table. Check your connection, and that the game isn’t open in another tab, then try again.' : 'Could not bring your online game back.';
+  }
+  if (failed) {
+    await leave();
+    app.error = failed;
+  }
+  render();
+}
+
 async function leave() {
+  app.reopening = null;
+  markHosting(false);
+  if (app.online === 'host' && app.screen === 'lobby') store({ hosted: null }); // closed before the game began
   app.ctl?.stop?.();
   await app.table?.close?.();
   app.ctl = null;
@@ -715,6 +763,8 @@ document.addEventListener('submit', async (e) => {
       app.table = await HostTable.open({ name: app.name, botNames: BOT_NAMES, onChange: () => render() });
       app.online = 'host';
       app.screen = 'lobby';
+      markHosting(true);
+      store({ hosted: { savedAt: Date.now(), table: { code: app.table.code, name: app.name } } });
     } catch (err) {
       app.error = err instanceof OnlineError ? err.message : 'Could not open a table.';
     }
@@ -808,16 +858,12 @@ document.addEventListener('click', (e) => {
       store({ settings: null, changes: null });
       render();
       return;
-    case 'host-start': {
-      const setup = app.table.setup(randomSeed(), app.settings);
-      app.ctl = new GameController({ setup, speed: app.speed, onChange, onError: (err) => console.error(err) });
-      app.table.ctl = app.ctl;
-      app.table.attach(app.ctl);
-      app.screen = 'game';
-      app.ctl.start();
-      onChange();
+    case 'host-start':
+      hostGame(app.table.setup(randomSeed(), app.settings));
       return;
-    }
+    case 'reopen':
+      reopenTable(load().hosted);
+      return;
     case 'leave':
     case 'menu':
     case 'new-game':
@@ -986,4 +1032,5 @@ document.addEventListener('click', (e) => {
 });
 installRules(() => viewState()?.settings ?? app.settings, H);
 installSound(() => app.sound);
-render();
+if (wasHosting() && openable(load().hosted)) reopenTable(load().hosted);
+else render();

@@ -43,7 +43,7 @@ async function joinRoom(code, role) {
   try {
     return await lobby.join(roomName(code), role);
   } catch (e) {
-    if (e?.code === 'limit_reached') throw new OnlineError('That table code is already in use. Try hosting again for a new code.');
+    if (e?.code === 'limit_reached') throw Object.assign(new OnlineError('That table code is already in use. Try hosting again for a new code.'), { code: e.code });
     if (['not_permitted', 'not_granted', 'revoked'].includes(e?.code)) throw new OnlineError('Online play is not available here.');
     throw new OnlineError('Could not reach the table. Check your connection and try again.');
   }
@@ -120,6 +120,7 @@ export function cleanAction(a) {
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export const AWAY_AFTER_MS = 15000;
+const REOPENED_AWAY_MS = 45000; // friends need longer to notice that a table has come back
 
 // ------------------------------------------------------------------ host
 
@@ -225,14 +226,14 @@ export class HostTable {
     return this.seats.findIndex((s) => s.kind === 'remote' && !s.peer && ((g.by && s.by && g.by === s.by) || (tok && s.tok === tok)));
   }
 
-  startAway(seat) {
+  startAway(seat, after = AWAY_AFTER_MS) {
     if (this.awayTimers.has(seat)) return;
     this.awayTimers.set(
       seat,
       setTimeout(() => {
         this.awayTimers.delete(seat);
         if (!this.seats[seat].peer) this.ctl?.setAway(seat, true);
-      }, AWAY_AFTER_MS),
+      }, after),
     );
   }
 
@@ -270,7 +271,7 @@ export class HostTable {
     this.started = true;
     this.rejected = null;
     this.seats.forEach((s, i) => {
-      if (s.kind === 'remote' && !s.peer) this.startAway(i);
+      if (s.kind === 'remote' && !s.peer) this.startAway(i, REOPENED_AWAY_MS);
     });
     this.publish();
   }
