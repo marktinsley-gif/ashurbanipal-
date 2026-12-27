@@ -508,6 +508,11 @@ export function sellOptions(state, spot) {
   return list.sort((x, y) => (y.region === region) - (x.region === region) || state.prices[y.region][b.type] - state.prices[x.region][b.type] || tp(x) - tp(y));
 }
 
+/** The choice to keep a building's goods back: no silver, no tolls, no fall in price and no forge point (Mark, 2026-12-27). */
+export const HOLD = 'none';
+/** Goods can be kept back only when every market the building can reach means tolls. Takes its sellOptions. */
+export const canHold = (state, opts) => state.settings.holdBack && opts.every((o) => o.tolls.length > 0);
+
 /**
  * What producing in a region would pay each player, before it happens. `choices` maps a spot to the market
  * its owner sells at; any other building sells at its best price. Prices only fall once everyone has sold.
@@ -520,6 +525,7 @@ export function previewProduce(state, player, region, choices = {}) {
   const sales = {};
   state.spots.forEach((b, i) => {
     if (!b || PLACE_BY_ID[SPOTS[i].place].region !== region) return;
+    if (choices[i] === HOLD) { sales[i] = HOLD; return; }
     const qty = outputOf(state.settings, b.type, b.level);
     totals[b.type] += qty;
     const opts = sellOptions(state, i);
@@ -532,11 +538,13 @@ export function previewProduce(state, player, region, choices = {}) {
   return { totals, pay, drops: dropsAt[region] ?? {}, dropsAt, tolls, sales };
 }
 
-/** The players who have a choice of market when this region produces, in order of play from `player`. */
+/** The players with a choice when this region produces: of market, or whether to sell if that means tolls. In order of play from `player`. */
 export function sellers(state, player, region) {
   const who = new Set();
   state.spots.forEach((b, i) => {
-    if (b && PLACE_BY_ID[SPOTS[i].place].region === region && sellOptions(state, i).length > 1) who.add(b.owner);
+    if (!b || PLACE_BY_ID[SPOTS[i].place].region !== region) return;
+    const opts = sellOptions(state, i);
+    if (opts.length > 1 || canHold(state, opts)) who.add(b.owner);
   });
   const o = turnOrder(state);
   const k = o.indexOf(player);
@@ -594,7 +602,7 @@ const free = (state, i) => Number.isInteger(i) && state.dice[i] && !state.dice[i
  *   { type: 'reroll', die }               (Extispicy)
  *   { type: 'connect2', link?, markets? } (Road gangs: the second connection; no link = skip)
  *   { type: 'freeroad', link? }          (stables: a free road at some levels; no link = skip)
- *   { type: 'sell', choices }            where each of your buildings sells: { spot: region }
+ *   { type: 'sell', choices }            where each of your buildings sells: { spot: region }, or HOLD to keep its goods
  *   { type: 'nudge', die, delta: 1 | -1 } (Astrologer)
  *   { type: 'setdie', die, value }       (Diviner)
  *   { type: 'pass', die }                choose the die passed on, when more than one is left
@@ -688,7 +696,8 @@ export function applyAction(prev, action) {
     state.spots.forEach((b, i) => {
       if (!b || b.owner !== player || PLACE_BY_ID[SPOTS[i].place].region !== pending.region) return;
       const want = action.choices?.[i];
-      if (want !== undefined && !sellOptions(state, i).some((o) => o.region === want)) fail('That market is not connected to that building.');
+      if (want === HOLD && !canHold(state, sellOptions(state, i))) fail('You can only keep goods back when selling them would mean paying tolls.');
+      if (want !== undefined && want !== HOLD && !sellOptions(state, i).some((o) => o.region === want)) fail('That market is not connected to that building.');
       if (want !== undefined) choices[i] = want;
     });
     if (pending.queue.length) {
@@ -947,7 +956,7 @@ function produce(state, player, region, choices = {}) {
   // Forge job: each forge in the region scores points when it produces.
   const fp = state.settings.forgePoints ?? 0;
   if (fp) state.spots.forEach((b, i) => {
-    if (b && b.type === 'I' && PLACE_BY_ID[SPOTS[i].place].region === region) {
+    if (b && b.type === 'I' && prev.sales[i] !== HOLD && PLACE_BY_ID[SPOTS[i].place].region === region) {
       state.players[b.owner].points += fp;
       state.players[b.owner].from.forge = (state.players[b.owner].from.forge ?? 0) + fp;
     }
@@ -955,8 +964,11 @@ function produce(state, player, region, choices = {}) {
   for (const [r, ds] of Object.entries(prev.dropsAt)) for (const [g, d] of Object.entries(ds)) state.prices[r][g] = Math.max(state.settings.priceMin, state.prices[r][g] - d);
   const paid = prev.pay.map((n, i) => (n ? `${state.players[i].name} ${n}` : '')).filter(Boolean).join(', ');
   const falls = Object.entries(prev.dropsAt).flatMap(([r, ds]) => Object.entries(ds).map(([g, d]) => `${GOOD_NAMES[g].toLowerCase()} -${d}${r === region ? '' : ` in ${REGION_BY_ID[r].name}`}`));
-  const away = Object.entries(prev.sales).filter(([, r]) => r !== region).map(([i, r]) => `${state.players[state.spots[i].owner].name}'s ${BUILDING_NAMES[state.spots[i].type].toLowerCase()} in ${REGION_BY_ID[r].name}`);
-  log(state, player, `${p.name} produces in ${rname}. ${paid ? `Paid: ${paid}.` : 'Nothing there yet.'}${falls.length ? ' Prices fall: ' + falls.join(', ') + '.' : ''}${away.length ? ` Sold elsewhere: ${away.join(', ')}.` : ''}`);
+  const away = Object.entries(prev.sales).filter(([, r]) => r !== region && r !== HOLD).map(([i, r]) => `${state.players[state.spots[i].owner].name}'s ${BUILDING_NAMES[state.spots[i].type].toLowerCase()} in ${REGION_BY_ID[r].name}`);
+  const held = Object.entries(prev.sales).filter(([, r]) => r === HOLD).map(([i]) => `${state.players[state.spots[i].owner].name}'s ${BUILDING_NAMES[state.spots[i].type].toLowerCase()} in ${PLACE_BY_ID[SPOTS[i].place].name}`);
+  // Each player pays for a connection once, however many buildings and goods use it.
+  const tolled = prev.tolls.flatMap((t) => [...new Map(t.map((x) => [x.link, x])).values()]);
+  log(state, player, `${p.name} produces in ${rname}. ${paid ? `Paid: ${paid}.` : held.length ? 'Nobody sold.' : 'Nothing there yet.'}${falls.length ? ' Prices fall: ' + falls.join(', ') + '.' : ''}${away.length ? ` Sold elsewhere: ${away.join(', ')}.` : ''}${held.length ? ` Kept back: ${held.join(', ')}.` : ''}${describeTolls(state, tolled)}`);
 }
 
 function techOptions(state, row) {

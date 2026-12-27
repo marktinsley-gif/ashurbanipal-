@@ -4,7 +4,7 @@
 
 import { GOODS, LINKS, PLACE_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, linkTotal, majorityPoints, marketsFrom, sellOptions, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
+import { HOLD, applyAction, canHold, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, linkTotal, majorityPoints, marketsFrom, sellOptions, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, previewProduce, reach, regionOf, routeLeaders } from '../engine/game.js';
 import { nextFloat } from '../engine/rng.js';
 import { TUNED } from './tuned.js';
 
@@ -214,15 +214,17 @@ function value(state, player, kind, region, t, style) {
     v -= tollCost * 0.6 * w(style, 'toll');
     return v;
   }
-  // produce
-  const mine = t.pay[player];
+  // produce: what everyone would really sell, and the tolls that brings in and hands out
+  const t2 = forecast(state, player, region, style);
+  const mine = t2.pay[player];
   // Forge job: each forge in the region scores when it produces; rivals' forges score for them.
   let forge = 0;
   const fp = state.settings.forgePoints ?? 0;
-  if (fp) state.spots.forEach((b, i) => { if (b && b.type === 'I' && PLACE_BY_ID[SPOTS[i].place].region === region) forge += b.owner === player ? fp : -fp / 3; });
-  const rivals = t.pay.reduce((a, n, i) => (i === player ? a : a + n * silverValue(state, i)), 0);
-  const myTolls = (t.tolls?.[player] ?? []).reduce((a, x) => a + x.points, 0);
-  return mine * sv * w(style, 'produce') + forge - rivals * 0.35 * tw('rival') - 0.5 - myTolls * 0.35;
+  if (fp) state.spots.forEach((b, i) => { if (b && b.type === 'I' && t2.sales[i] && t2.sales[i] !== HOLD) forge += b.owner === player ? fp : -fp / 3; });
+  const rivals = t2.pay.reduce((a, n, i) => (i === player ? a : a + n * silverValue(state, i)), 0);
+  const paid = tollPoints(t2.tolls[player]) * tollWeight(style);
+  const earned = t2.tolls.reduce((a, l, i) => a + (i === player ? 0 : tollPoints(l, player)), 0) * w(style, 'tollIncome');
+  return mine * sv * w(style, 'produce') + forge - rivals * 0.35 * tw('rival') - 0.5 - paid + earned;
 }
 
 /** Develop: skipping levels makes this column's future builds score as higher levels. */
@@ -413,23 +415,61 @@ function dieValueFor(state, player, d, memo) {
   return best;
 }
 
-/** Where a computer player sells each of its buildings in the producing region: silver, less the tolls it would hand rivals. */
-function sellChoices(state, player, style) {
-  const region = state.pending.region;
-  const sv = Math.max(0.05, silverValue(state, player));
-  const out = {};
+/**
+ * Where a player sells each of their buildings in a producing region, or whether they keep goods back:
+ * silver and forge points, less the tolls handed to rivals. A connection is paid for once however many
+ * buildings use it, so the buildings are settled together, from two starting points.
+ */
+function sellChoices(state, player, region, style) {
+  const st = state.settings;
+  const sv = Math.max(st.holdBack ? 0 : 0.05, silverValue(state, player));
+  const rows = [];
   state.spots.forEach((b, i) => {
     if (!b || b.owner !== player || PLACE_BY_ID[SPOTS[i].place].region !== region) return;
-    const qty = outputOf(state.settings, b.type, b.level);
-    let best = null;
-    for (const o of sellOptions(state, i)) {
-      const v = qty * state.prices[o.region][b.type] * sv - o.tolls.reduce((a, t) => a + t.points, 0) * tollWeight(style);
-      if (!best || v > best.v) best = { v, region: o.region };
-    }
-    out[i] = best.region;
+    const qty = outputOf(st, b.type, b.level);
+    const sales = sellOptions(state, i);
+    const opts = sales.map((o) => ({ region: o.region, tolls: o.tolls, gain: qty * state.prices[o.region][b.type] * sv + (b.type === 'I' ? st.forgePoints ?? 0 : 0) }));
+    if (canHold(state, sales)) opts.push({ region: HOLD, tolls: [], gain: 0 });
+    rows.push({ spot: i, opts });
   });
-  return out;
+  const worth = (picks) => {
+    const links = new Map();
+    let v = 0;
+    picks.forEach((k, r) => { const o = rows[r].opts[k]; v += o.gain; for (const t of o.tolls) links.set(t.link, t.points); });
+    for (const n of links.values()) v -= n * tollWeight(style);
+    return v;
+  };
+  let best = null;
+  for (const start of [rows.map(() => 0), rows.map((r) => r.opts.length - 1)]) {
+    const picks = [...start];
+    let v = worth(picks);
+    for (let pass = 0, moved = true; moved && pass < 4; pass++) {
+      moved = false;
+      for (let r = 0; r < rows.length; r++) for (let k = 0; k < rows[r].opts.length; k++) {
+        const next = picks.with(r, k);
+        const x = worth(next);
+        if (x > v + 1e-9) { v = x; picks[r] = k; moved = true; }
+      }
+    }
+    if (!best || v > best.v + 1e-9) best = { v, picks };
+  }
+  return Object.fromEntries(rows.map((r, i) => [r.spot, r.opts[best.picks[i]].region]));
 }
+
+/** What producing in a region would really bring, with every owner selling (or keeping back) as a computer player would. */
+const forecasts = new WeakMap();
+function forecast(state, player, region, style) {
+  let m = forecasts.get(state);
+  if (!m) forecasts.set(state, (m = new Map()));
+  const key = player + region;
+  if (!m.has(key)) {
+    const choices = Object.assign({}, ...state.players.map((_, i) => sellChoices(state, i, region, i === player ? style : 'balanced')));
+    m.set(key, previewProduce(state, player, region, choices));
+  }
+  return m.get(key);
+}
+/** Toll points in a list, counting each connection once. */
+const tollPoints = (list, owner = null) => [...new Map(list.map((x) => [x.link, x])).values()].reduce((a, x) => a + (owner === null || x.owner === owner ? x.points : 0), 0);
 
 /** Finish any follow-up steps (a tile, a free road) the way a computer player would, without noise. */
 function settle(state, player, style) {
@@ -511,7 +551,7 @@ export function chooseBotAction(state, level, rng, style = 'balanced', quiet = f
     }
     return best ? { type: 'connect2', link: best.link, ...(best.markets ? { markets: best.markets } : {}), player } : { type: 'connect2', player };
   }
-  if (pending.type === 'sell') return { type: 'sell', choices: sellChoices(state, player, style), player };
+  if (pending.type === 'sell') return { type: 'sell', choices: sellChoices(state, player, pending.region, style), player };
   if (pending.type === 'pass') {
     // Pass on the die least useful to the next player.
     const free = state.dice.map((d, i) => (d.used ? -1 : i)).filter((i) => i >= 0);

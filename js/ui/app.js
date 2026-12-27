@@ -3,7 +3,7 @@
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
-import { LEVELS, fullGoods, developChoices, developCost, freeRoadTargets, jobText, linkTotal, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, sellOptions, turnOrder } from '../engine/game.js';
+import { HOLD, LEVELS, canHold, fullGoods, developChoices, developCost, freeRoadTargets, jobText, linkTotal, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, previewProduce, sellOptions, turnOrder } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
@@ -69,15 +69,16 @@ const REBALANCED = {
   6: [], // dice rolled at the end of a turn: older games, solo or hosted, can't be replayed
   7: [], // shuffled order of play and Tribute tiles: older games can't be replayed
   8: [], // selling at connected markets: older games can't be replayed
+  9: [], // goods can be kept back when producing: older games can't be replayed
 };
-const RULES_VERSION = 8;
+const RULES_VERSION = 9;
 function migrate() {
   const old = load();
   const from = old.rules ?? 0;
   if (from >= RULES_VERSION) return;
   const stale = new Set(Object.entries(REBALANCED).flatMap(([v, keys]) => (Number(v) > from ? keys : [])));
   const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !stale.has(k)));
-  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, game5: null, game6: null, game7: null, hosted: null });
+  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, game5: null, game6: null, game7: null, game8: null, hosted: null });
 }
 migrate();
 
@@ -173,7 +174,7 @@ const zoomedIn = (s) => `<div class="zoom-bar"><button class="zoom-out" id="zoom
 
 function renderHome() {
   const tab = (id, label) => `<button role="tab" data-tab="${id}" aria-selected="${app.tab === id}">${label}</button>`;
-  const { game8: resume, hosted } = load();
+  const { game9: resume, hosted } = load();
   let body = '';
   if (app.tab === 'play') {
     body = `
@@ -350,23 +351,30 @@ function nextHand(s) {
     .join('')}</div><p class="muted small">Plus the shared die ${esc(from.name)} passes you.</p></div>`;
 }
 
-/** Where each of your buildings sells, when a region produces and some can reach more than one market (Mark, 2026-12-26). */
+/** Where each of your buildings sells, or whether you keep its goods, when a region produces and you have a choice (Mark, 2026-12-26 and 27). */
 function renderSell(s, p) {
   const rows = [];
+  const choices = {};
   s.spots.forEach((b, i) => {
     if (!b || b.owner !== me() || PLACE_BY_ID[SPOTS[i].place].region !== p.region) return;
     const opts = sellOptions(s, i);
     const qty = outputOf(s.settings, b.type, b.level);
-    if (!opts.some((o) => o.region === app.sell[i])) delete app.sell[i]; // left over from another game
-    const pick = app.sell[i] ?? opts[0].region;
+    const hold = canHold(s, opts);
+    if (!(app.sell[i] === HOLD && hold) && !opts.some((o) => o.region === app.sell[i])) delete app.sell[i]; // left over from another game
+    const pick = choices[i] = app.sell[i] ?? opts[0].region;
     rows.push(`<li><span class="sl-what">${goodChip(b.type)} <b>${esc(BUILDING_NAMES[b.type])}</b> in ${esc(PLACE_BY_ID[SPOTS[i].place].name)} <small>sells ${qty} ${esc(GOOD_NAMES[b.type].toLowerCase())}</small></span><span class="sl-opts">${opts
       .map((o) => {
         const tp = o.tolls.reduce((a, t) => a + t.points, 0);
-        return `<button class="${o.region === pick ? 'primary' : ''}" data-sell-spot="${i}" data-sell-region="${o.region}" ${opts.length < 2 ? 'disabled' : ''}>${esc(REGION_BY_ID[o.region].name)} <b>${qty * s.prices[o.region][b.type]}</b>${tp ? ` <small>${tp} pt${tp > 1 ? 's' : ''} to others</small>` : ''}</button>`;
+        return `<button class="${o.region === pick ? 'primary' : ''}" data-sell-spot="${i}" data-sell-region="${o.region}" ${opts.length < 2 && !hold ? 'disabled' : ''}>${esc(REGION_BY_ID[o.region].name)} <b>${qty * s.prices[o.region][b.type]}</b>${tp ? ` <small>${tp} pt${tp > 1 ? 's' : ''} to others</small>` : ''}</button>`;
       })
-      .join('')}</span></li>`);
+      .join('')}${hold ? `<button class="${pick === HOLD ? 'primary' : ''}" data-sell-spot="${i}" data-sell-region="${HOLD}">Keep back</button>` : ''}</span></li>`);
   });
-  return `<section class="turn"><h2>${pchip(p.producer)} ${esc(s.players[p.producer].name)} produces in ${esc(REGION_BY_ID[p.region].name)}</h2><p>Your buildings there can reach more than one market. Choose where each sells: silver at today's price, and any tolls. Prices fall once everyone has sold.</p><ul class="sell-list">${rows.join('')}</ul><div class="buttons"><button class="primary" id="do-sell">Sell</button></div>${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}</section>`;
+  const sum = previewProduce(s, p.producer, p.region, choices);
+  const gives = new Map(sum.tolls[me()].map((t) => [t.link, t]));
+  const by = {};
+  for (const t of gives.values()) by[t.owner] = (by[t.owner] ?? 0) + t.points;
+  const total = `In all you get <b>${sum.pay[me()]} silver</b>${gives.size ? ` and give ${Object.entries(by).map(([o, n]) => `${pchip(o)} ${esc(s.players[o].name)} <b>${n} pt${n > 1 ? 's' : ''}</b>`).join(', ')}` : ', with no tolls'}.`;
+  return `<section class="turn"><h2>${pchip(p.producer)} ${esc(s.players[p.producer].name)} produces in ${esc(REGION_BY_ID[p.region].name)}</h2><p>Choose where each of your buildings sells: silver at today's price, and any tolls.${s.settings.holdBack ? ' Where selling means tolls, you can keep the goods back instead: no silver and no tolls.' : ''} You pay for each connection once, however many goods or buildings use it.</p><ul class="sell-list">${rows.join('')}</ul><p>${total}</p><div class="buttons"><button class="primary" id="do-sell">${Object.values(choices).every((r) => r === HOLD) ? 'Keep everything back' : 'Sell'}</button></div>${app.message ? `<p class="warn">${esc(app.message)}</p>` : ''}</section>`;
 }
 
 function costLine(t) {
@@ -408,7 +416,7 @@ function renderTurnPanel(s) {
   const p = s.pending;
   if (s.phase === 'over') return `<section class="turn"><h2>Game over</h2><button class="primary" id="show-results">Show results</button></section>`;
   const who = s.players[p.player];
-  if (!mine && p.type === 'sell') return `<section class="turn"><h2>${pchip(p.producer)} ${esc(s.players[p.producer].name)} produces in ${esc(REGION_BY_ID[p.region].name)}</h2><p class="muted">${pchip(p.player)} ${esc(who.name)} is choosing where to sell…</p>${nextHand(s)}</section>`;
+  if (!mine && p.type === 'sell') return `<section class="turn"><h2>${pchip(p.producer)} ${esc(s.players[p.producer].name)} produces in ${esc(REGION_BY_ID[p.region].name)}</h2><p class="muted">${pchip(p.player)} ${esc(who.name)} is choosing what to sell and where…</p>${nextHand(s)}</section>`;
   if (mine && p.type === 'sell') return renderSell(s, p);
   if (!mine) {
     const thinking = app.ctl.thinking === p.player;
@@ -717,7 +725,7 @@ function onChange() {
     app.ctl = app.table;
     app.screen = 'game';
   }
-  if (app.ctl instanceof GameController && !app.online) store({ game8: app.ctl.save() }); // game8: selling at connected markets (2026-12-26)
+  if (app.ctl instanceof GameController && !app.online) store({ game9: app.ctl.save() }); // game9: goods can be kept back (2026-12-27)
   if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: app.ctl.isOver ? null : { ...app.ctl.save(), table: app.table.saveData() } });
   // A choice made before the state moved on no longer applies.
   const s = viewState();
@@ -931,7 +939,7 @@ document.addEventListener('click', (e) => {
       invite(true);
       return;
     case 'resume':
-      startLocal(load().game8);
+      startLocal(load().game9);
       return;
     case 'reset-settings':
       app.settings = mergeSettings(null);

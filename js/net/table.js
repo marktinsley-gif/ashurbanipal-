@@ -104,7 +104,7 @@ export function cleanAction(a) {
     case 'sell': {
       const out = { type: 'sell', choices: {} };
       for (const [spot, region] of Object.entries(a.choices && typeof a.choices === 'object' ? a.choices : {})) {
-        if (/^\d{1,3}$/.test(spot) && typeof region === 'string' && /^[A-Z]{2}$/.test(region)) out.choices[spot] = region;
+        if (/^\d{1,3}$/.test(spot) && typeof region === 'string' && /^([A-Z]{2}|none)$/.test(region)) out.choices[spot] = region;
       }
       return out;
     }
