@@ -16,7 +16,7 @@ import { iconChip } from './icons.js';
 import { cuneiformNumber, discArt, installArt, nameArt, rulerArt, sceneArt, skylineArt } from './art.js';
 import { installCards, lastMove, showCards } from './pictures.js';
 import { annals, installAnnals } from './annals.js';
-import { hasStats, statsPage } from './gamestats.js';
+import { hasStats, shareStats, statsPage } from './gamestats.js';
 import { closeOpening, opening } from './eras.js';
 import { maybeTour, startTour, stopTour } from './gametour.js';
 import { hall, hallPage, installHall, remember } from './hall.js';
@@ -563,7 +563,7 @@ function renderResults(s) {
   if (!r || !app.showResults) return '';
   if (app.showStats && hasStats(s)) {
     return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="res-h"><div class="dialog">${statsPage(s, H)}
-    <div class="buttons"><button class="primary" id="hide-stats">Back to the results</button></div></div></div>`;
+    <div class="buttons"><button class="primary" id="share-stats">Share the stats</button><button id="hide-stats">Back to the results</button></div></div></div>`;
   }
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="res-h"><div class="dialog">
     ${victory(s, H)}
@@ -922,6 +922,9 @@ document.addEventListener('click', (e) => {
     case 'menu':
     case 'new-game':
       leave();
+      return;
+    case 'share-stats':
+      if (viewState()?.stats) shareStats(viewState());
       return;
     case 'show-stats':
     case 'hide-stats':

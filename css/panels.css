@@ -137,3 +137,4 @@
 .gs-tolls thead th, .gs-silver thead th { font-size: 12px; font-weight: 600; vertical-align: bottom; }
 .gs-tolls td { background: rgb(224 170 39 / calc(var(--a, 0) * .55)); }
 .gs-tolls td.gs-self { background: color-mix(in srgb, currentColor 8%, transparent); }
+.hl-b { display: flex; flex-wrap: wrap; gap: 8px; }
