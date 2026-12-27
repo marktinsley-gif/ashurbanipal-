@@ -4,7 +4,7 @@
 
 import { GOODS, LINKS, PLACE_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, sellOptions, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
+import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, marketsFrom, sellOptions, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
 import { nextFloat } from '../engine/rng.js';
 import { TUNED } from './tuned.js';
 
@@ -48,6 +48,41 @@ const fav = (style, g) => styleOf(style)?.favour?.[g] ?? 1;
 // Lean into discount (d) and boost (x) tiles; the extra pull is tuned by self-play (leanD, leanB).
 const lean = (p, g) => (p.techs.includes('d' + g) ? 1 + 0.35 * tw('leanD') : 1) * (p.techs.includes('x' + g) ? 1 + 0.25 * tw('leanB') : 1);
 const favFor = (p, style, g) => fav(style, g) * lean(p, g);
+
+/** How many of its own points a computer player would give up to keep a rival from scoring one toll point. */
+const tollWeight = (style) => 0.6 * w(style, 'toll');
+
+/**
+ * Choose where to buy the goods for a build or connection, weighing the toll points handed to rivals
+ * against the silver saved (2026-12-27: they used to buy at the cheapest price whatever the tolls).
+ * Returns the target as it was, or with new `buys`, `silver`, `tolls` and the `markets` to ask for.
+ */
+function weighTolls(state, player, t, style) {
+  if (!t.buys?.length || !t.tolls?.length) return t;
+  const place = t.spot !== undefined ? SPOTS[t.spot].place : t.from;
+  const sv = Math.max(0.05, silverValue(state, player));
+  const points = (tolls) => tolls.reduce((a, x) => a + x.points, 0);
+  const options = marketsFrom(state, player, place);
+  let silver = t.silver;
+  const markets = {};
+  const tolls = new Map((reach(state, player, place) ?? []).map((x) => [x.link, x]));
+  const buys = t.buys.map((b) => {
+    let best = null;
+    for (const m of options) {
+      const unit = state.prices[m.region][b.good];
+      const cost = unit * b.qty * sv + points(m.tolls) * tollWeight(style);
+      if (!best || cost < best.cost - 1e-9) best = { cost, unit, m };
+    }
+    silver += (best.unit - b.unit) * b.qty;
+    markets[b.good] = best.m.region;
+    for (const x of best.m.tolls) tolls.set(x.link, x);
+    return { ...b, region: best.m.region, unit: best.unit };
+  });
+  if (silver > state.players[player].silver) return t; // can't afford to be choosy
+  return { ...t, silver, buys, tolls: [...tolls.values()], markets, affordable: true };
+}
+/** The affordable targets for an action, each buying where this player would. */
+const targetsFor = (state, player, kind, region, good, style) => optionsFor(state, player, kind, region, good).targets.filter((t) => t.affordable).map((t) => weighTolls(state, player, t, style));
 
 /** The fraction of the game still to come, from 1 at the start to 0 at the end. */
 function remaining(state) {
@@ -282,7 +317,7 @@ function usePower(state, player, style) {
     const key = kind + region + (good ?? '');
     if (memo.has(key)) return memo.get(key);
     let v = -Infinity;
-    for (const t of optionsFor(state, player, kind, region, good).targets) if (t.affordable) v = Math.max(v, value(state, player, kind === 'build' ? good : kind, region, t, style));
+    for (const t of targetsFor(state, player, kind, region, good, style)) v = Math.max(v, value(state, player, kind === 'build' ? good : kind, region, t, style));
     memo.set(key, v);
     return v;
   };
@@ -317,12 +352,12 @@ function candidates(state, player, style, leftCtx = null) {
   for (let x = 0; x < free.length; x++) {
     for (let y = x + 1; y < free.length; y++) {
       for (const c of pairChoices(state, free[x], free[y])) {
-        const opts = optionsFor(state, player, c.kind, c.region, c.good);
-        for (const t of opts.targets) {
-          if (!t.affordable) continue;
+        for (const t of targetsFor(state, player, c.kind, c.region, c.good, style)) {
           const action = { type: 'act', do: c.kind, a: c.a, r: c.r };
           if (t.spot !== undefined) action.spot = t.spot;
           if (t.link !== undefined) action.link = t.link;
+          if (t.markets) action.markets = t.markets;
+          if (t.markets && t.discount) action.discount = t.discount;
           out.push({ action, v: value(state, player, c.kind === 'build' ? c.good : c.kind, c.region, t, style) });
         }
       }
@@ -359,7 +394,7 @@ function dieValueFor(state, player, d, memo) {
   const tryBuild = (g, r) => {
     if (tried.has(g + r)) return;
     tried.add(g + r);
-    for (const t of optionsFor(state, who, 'build', r, g).targets) if (t.affordable) best = Math.max(best, value(state, who, g, r, t, 'balanced'));
+    for (const t of targetsFor(state, who, 'build', r, g, 'balanced')) best = Math.max(best, value(state, who, g, r, t, 'balanced'));
   };
   // Their dice are rolled already (Mark, 2026-12-26), so count only the builds this die opens with them.
   const hand = state.players[who].hand ?? [];
@@ -377,7 +412,7 @@ function dieValueFor(state, player, d, memo) {
 }
 
 /** Where a computer player sells each of its buildings in the producing region: silver, less the tolls it would hand rivals. */
-function sellChoices(state, player) {
+function sellChoices(state, player, style) {
   const region = state.pending.region;
   const sv = Math.max(0.05, silverValue(state, player));
   const out = {};
@@ -386,7 +421,7 @@ function sellChoices(state, player) {
     const qty = outputOf(state.settings, b.type, b.level);
     let best = null;
     for (const o of sellOptions(state, i)) {
-      const v = qty * state.prices[o.region][b.type] * sv - o.tolls.reduce((a, t) => a + t.points, 0) * 0.35;
+      const v = qty * state.prices[o.region][b.type] * sv - o.tolls.reduce((a, t) => a + t.points, 0) * tollWeight(style);
       if (!best || v > best.v) best = { v, region: o.region };
     }
     out[i] = best.region;
@@ -466,15 +501,15 @@ export function chooseBotAction(state, level, rng, style = 'balanced', quiet = f
     return best ? { type: 'freeroad', link: best.link, player } : { type: 'freeroad', player };
   }
   if (pending.type === 'connect2') {
-    const opts = optionsFor(state, player, 'connect', pending.region).targets.filter((t) => t.affordable);
+    const opts = targetsFor(state, player, 'connect', pending.region, undefined, style);
     let best = null;
     for (const t of opts) {
       const v = value(state, player, 'connect', pending.region, t, style);
-      if (v > 0 && (!best || v > best.v)) best = { v, link: t.link };
+      if (v > 0 && (!best || v > best.v)) best = { v, link: t.link, markets: t.markets };
     }
-    return best ? { type: 'connect2', link: best.link, player } : { type: 'connect2', player };
+    return best ? { type: 'connect2', link: best.link, ...(best.markets ? { markets: best.markets } : {}), player } : { type: 'connect2', player };
   }
-  if (pending.type === 'sell') return { type: 'sell', choices: sellChoices(state, player), player };
+  if (pending.type === 'sell') return { type: 'sell', choices: sellChoices(state, player, style), player };
   if (pending.type === 'pass') {
     // Pass on the die least useful to the next player.
     const free = state.dice.map((d, i) => (d.used ? -1 : i)).filter((i) => i >= 0);
