@@ -2,11 +2,10 @@
 // each building and connection, and marks the choices the player can click.
 
 import { iconSvg } from './icons.js';
+import { colourOf } from '../data/colours.js';
 import { BOARD, BUILDING_NAMES, GOOD_COLOURS, LINKS, PLACES, PLACE_BY_ID, REGIONS, SPOTS, pipColour, project } from '../data/map.js';
 
 export { GOOD_COLOURS };
-export const PLAYER_COLOURS = ['#1565c0', '#c62828', '#212121', '#fafafa'];
-export const PLAYER_NAMES_COLOUR = ['Blue', 'Red', 'Black', 'White'];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -105,14 +104,15 @@ function pips(v) {
 const TAG_LIMIT = { AS: 751, BA: 689, EG: 325, EL: 1090, PH: 584, UR: 766 };
 const TAG_SCALE = 0.75; // names are drawn at three quarters of REGION_NAME_WIDTH
 /** A region's die and name, then one disc for each player with their number of buildings there (Mark, 2026-12-26). */
-function regionTag(r, i, info, zoom) {
+function regionTag(r, i, info, zoom, players) {
   const [x, y] = REGION_LABELS[r.id];
   const nameWidth = REGION_NAME_WIDTH[r.id] * TAG_SCALE;
   const counts = info?.counts ?? [];
   const width = nameWidth + 42 + (counts.length ? counts.length * 19 + 8 : 0);
   const discs = counts.map(({ player, buildings }, k) => {
     const cx = (nameWidth + 36.5 + k * 19).toFixed(1);
-    return `<g class="rt-num${buildings ? '' : ' rt-zero'}"><circle cx="${cx}" cy="0" r="8.5" fill="${PLAYER_COLOURS[player]}"/><text x="${cx}" y="4.7" style="fill:${player === 3 ? '#212121' : '#fff'}">${buildings}</text></g>`;
+    const { hex, ink } = colourOf(players, player);
+    return `<g class="rt-num${buildings ? '' : ' rt-zero'}"><circle cx="${cx}" cy="0" r="8.5" fill="${hex}"/><text x="${cx}" y="4.7" style="fill:${ink}">${buildings}</text></g>`;
   }).join('');
   return `<g class="region-tag"${zoom} transform="translate(${Math.min(x, TAG_LIMIT[r.id] - width + 15).toFixed(0)},${y - 12})"><rect class="region-plate${info?.scoring ? ' rt-now' : ''}" x="-15" y="-15" width="${width.toFixed(0)}" height="30" rx="7"/><g transform="translate(0,9) scale(${TAG_SCALE * 0.94})"><rect x="-17" y="-29" width="34" height="34" rx="7" fill="${r.colour}"/>${pips(i + 1)}</g><text class="region-label" x="19" y="7" textLength="${nameWidth.toFixed(0)}" lengthAdjust="spacingAndGlyphs">${esc(r.name)}</text>${discs}</g>`;
 }
@@ -174,7 +174,7 @@ export function renderBoard(state, opts = {}) {
   out.push(`<g class="map-names" pointer-events="none">${SEA_NAMES}${alongRiver(3, 'rn-e', 5, 'Euphrates')}${alongRiver(4, 'rn-t', 72, 'Tigris')}</g>`);
 
   // Region names and dice go on top of the rivers.
-  REGIONS.forEach((r, i) => out.push(regionTag(r, i, opts.regions?.[r.id], zAttr(r.id))));
+  REGIONS.forEach((r, i) => out.push(regionTag(r, i, opts.regions?.[r.id], zAttr(r.id), state?.players)));
 
   // Connections.
   for (const l of LINKS) {
@@ -197,7 +197,7 @@ export function renderBoard(state, opts = {}) {
     } else {
       d = `M${a.x},${a.y}L${b.x},${b.y}`;
     }
-    const stroke = owner !== null ? ` style="stroke:${PLAYER_COLOURS[owner]}"` : '';
+    const stroke = owner !== null ? ` style="stroke:${colourOf(state.players, owner).hex}"` : '';
     if (opts.fresh?.links.has(l.id)) out.push(`<path class="link-fresh" d="${d}"/>`);
     if (owner !== null) out.push(`<path class="link-casing" d="${d}"/>`);
     out.push(`<path class="${cls}" d="${d}"${stroke} data-link="${l.id}"><title>${esc(PLACE_BY_ID[l.a].name)} to ${esc(PLACE_BY_ID[l.b].name)}${l.kind === 'sea' ? ' (sea lane)' : l.kind === 'river' ? ' (river route)' : ''}</title></path>`);
@@ -231,7 +231,8 @@ export function renderBoard(state, opts = {}) {
       const b = state?.spots?.[sid] ?? null;
       const target = targets.spots?.has(sid) ? ' target' + (opts.selected === `s${sid}` ? ' selected' : '') : '';
       if (b) {
-        out.push(`<g class="spot built${target}" data-spot="${sid}"><rect x="${x}" y="${sy}" width="${size}" height="${size}" rx="2" fill="${PLAYER_COLOURS[b.owner]}"/><text x="${x + size / 2}" y="${sy + size / 2 + 4}" class="lvl"${b.owner === 3 ? ' style="fill:#212121"' : ''}>${b.level}</text><rect x="${x + size - 7}" y="${sy - 3}" width="9" height="9" rx="2" fill="${GOOD_COLOURS[b.type]}" stroke="#fff" stroke-width="0.8"/>${iconSvg(b.type, x + size - 6, sy - 2, 7)}<title>${esc(p.name)}: level ${b.level} ${BUILDING_NAMES[b.type].toLowerCase()}</title></g>`);
+        const { hex, ink } = colourOf(state.players, b.owner);
+        out.push(`<g class="spot built${target}" data-spot="${sid}"><rect x="${x}" y="${sy}" width="${size}" height="${size}" rx="2" fill="${hex}"/><text x="${x + size / 2}" y="${sy + size / 2 + 4}" class="lvl" style="fill:${ink}">${b.level}</text><rect x="${x + size - 7}" y="${sy - 3}" width="9" height="9" rx="2" fill="${GOOD_COLOURS[b.type]}" stroke="#fff" stroke-width="0.8"/>${iconSvg(b.type, x + size - 6, sy - 2, 7)}<title>${esc(p.name)}: level ${b.level} ${BUILDING_NAMES[b.type].toLowerCase()}</title></g>`);
       } else {
         const t = s.types.split('');
         const w2 = size / t.length;

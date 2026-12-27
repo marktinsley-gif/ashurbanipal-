@@ -4,7 +4,8 @@ import { GOODS, GOOD_NAMES, BUILDING_NAMES, PLACE_BY_ID, REGIONS, REGION_BY_ID, 
 import { RULER_BY_HOME } from '../data/rulers.js';
 import { LEVELS, homeFactor, presence, previewProduce, routeLeaders, sellOptions, turnOrder } from '../engine/game.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { GOOD_COLOURS, PLAYER_COLOURS } from './board.js';
+import { GOOD_COLOURS } from './board.js';
+import { colourOf, colourStyle } from '../data/colours.js';
 import { iconSvg } from './icons.js';
 import { projected, rulerName } from './scenes.js';
 
@@ -56,7 +57,7 @@ export function playerCards(s, h) {
   return `<section class="players pcards">${turnOrder(s).map((i) => [s.players[i], i]).map(([p, i]) => {
     const lead = route.leaders.includes(i);
     const r = p.home ? RULER_BY_HOME[p.home] : null;
-    return `<article class="pl pcard${s.pending?.player === i ? ' active' : ''}" style="--pc:${PLAYER_COLOURS[i]}">
+    return `<article class="pl pcard${s.pending?.player === i ? ' active' : ''}" style="${colourStyle(colourOf(s.players, i))}">
       <div class="pc-top">${h.portrait(p.home, 'pc-face')}<div class="pc-name"><b>${h.pchip(i)}${h.esc(p.name)}</b><span class="muted">${p.home ? `${h.esc(rulerName(p))}<br>` : ''}${h.seatLabel(s, i)}</span></div><span class="pc-score${p.points === top ? ' leads' : ''}"><b>${p.points}</b><small>pts</small></span></div>
       <dl class="pc-stats"><div><dt>Silver</dt><dd>${p.silver}</dd></div><div><dt>Rows</dt><dd>${p.rows}</dd></div><div title="Longest route of their own connections: worth ${route.points[i]} points if the game ended now"><dt>Route</dt><dd>${route.lengths[i]}${lead ? '<i aria-label="longest">★</i>' : ''}</dd></div></dl>
       <div class="pc-cols">${GOODS.map((g) => `<div title="${BUILDING_NAMES[g]}: level ${p.board[g]} of ${LEVELS}">${h.goodChip(g)}<b>${p.board[g]}</b></div>`).join('')}</div>
@@ -82,7 +83,7 @@ export function eraTrack(s, h) {
     const most = Math.max(1, ...pres.map((x) => x.buildings));
     const order = pres.map((x, j) => ({ ...x, j })).filter((x) => x.buildings).sort((a, b) => b.buildings - a.buildings || a.j - b.j);
     return `<div class="et-reg">${regionDie(dieOf(rid), 24)}<b>${REGION_BY_ID[rid].name}</b><span class="et-pts">${pts.map((n) => `<i>${n}</i>`).join('')}</span>
-      <ul>${order.map((x) => `<li><span>${h.pchip(x.j)}${h.esc(s.players[x.j].name)}</span><i class="et-bar" style="width:${(x.buildings / most) * 100}%;background:${PLAYER_COLOURS[x.j]}"></i><b>${x.buildings}</b><span class="et-gain">${gain[x.j] ? `+${gain[x.j]} pts` : ''}</span></li>`).join('') || '<li class="muted">Nobody has built here yet.</li>'}</ul></div>`;
+      <ul>${order.map((x) => `<li><span>${h.pchip(x.j)}${h.esc(s.players[x.j].name)}</span><i class="et-bar" style="width:${(x.buildings / most) * 100}%;background:${colourOf(s.players, x.j).hex}"></i><b>${x.buildings}</b><span class="et-gain">${gain[x.j] ? `+${gain[x.j]} pts` : ''}</span></li>`).join('') || '<li class="muted">Nobody has built here yet.</li>'}</ul></div>`;
   };
   return `<section class="schedule etrack"><h2>Era scoring${h.disc()}</h2><ol class="et-steps">${s.schedule.map(step).join('')}</ol>
     ${e ? `<p class="et-now"><b>Scoring at the end of era ${s.era + 1}</b> <span class="muted">buildings, and points if it ended now</span></p>${table(e.primary, s.settings.primaryPoints.filter(Boolean))}${table(e.secondary, s.settings.secondaryPoints.filter(Boolean))}` : ''}</section>`;
@@ -124,7 +125,7 @@ export function payoutPanel(s, you, h) {
     const total = pay.reduce((a, b) => a + b, 0);
     const mine = Number.isInteger(you) ? pay[you] : null;
     return `<li class="${mine !== null && mine === mineBest && mine > 0 ? 'best' : ''}"><span class="po-reg">${regionDie(REGIONS.indexOf(r) + 1, 22)}${h.esc(r.name)}</span>
-      <span class="po-bar">${total ? order.filter((i) => pay[i]).map((i) => `<i style="width:${(pay[i] / max) * 100}%;background:${PLAYER_COLOURS[i]}" title="${h.esc(s.players[i].name)}: ${maybe.has(i) ? 'up to ' : ''}${pay[i]} silver"><b>${pay[i] / max > 0.09 ? pay[i] + star(maybe.has(i)) : ''}</b></i>`).join('') : '<em>nothing built</em>'}</span>
+      <span class="po-bar">${total ? order.filter((i) => pay[i]).map((i) => `<i style="width:${(pay[i] / max) * 100}%;${colourStyle(colourOf(s.players, i))};background:var(--pc)" title="${h.esc(s.players[i].name)}: ${maybe.has(i) ? 'up to ' : ''}${pay[i]} silver"><b>${pay[i] / max > 0.09 ? pay[i] + star(maybe.has(i)) : ''}</b></i>`).join('') : '<em>nothing built</em>'}</span>
       ${mine !== null ? `<span class="po-you" title="What you would get">${mine ? `+${mine}${star(maybe.has(you))}` : '–'}</span>` : ''}</li>`;
   }).join('')}</ol><p class="muted small">Whoever produces, everyone's buildings in that region sell. Amounts assume each building sells at the best price it can reach. <sup>*</sup>This player can choose another market, so may get less. ${Number.isInteger(you) ? 'Gold marks where you would get the most.' : ''}</p></section>`;
 }

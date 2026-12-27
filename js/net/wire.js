@@ -63,6 +63,7 @@ export function unpackState(p, seats, log) {
     players: p.pl.map(([silver, points, board, rows, techs, from, sk, rd, home, hand], i) => ({
       name: seats[i]?.name ?? `Player ${i + 1}`,
       kind: seats[i]?.kind ?? 'human',
+      ...(seats[i]?.colour ? { colour: seats[i].colour } : {}),
       level: seats[i]?.level ?? null,
       silver,
       points,

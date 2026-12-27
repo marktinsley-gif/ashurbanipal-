@@ -7,7 +7,8 @@ import { LEVELS, fullGoods, developChoices, developCost, freeRoadTargets, jobTex
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
-import { GOOD_COLOURS, PLAYER_COLOURS, renderBoard } from './board.js';
+import { GOOD_COLOURS, renderBoard } from './board.js';
+import { cleanColour, colourOf, colourPicker, colourStyle, pickColour, usualColours } from '../data/colours.js';
 import { GameController, SPEEDS } from './controller.js';
 import { GuestTable, HostTable, OnlineError, getRoom } from '../net/table.js';
 import { normalizeCode } from '../net/wire.js';
@@ -87,6 +88,7 @@ const app = {
   tab: 'play',
   name: saved.name ?? 'Player 1',
   levels: saved.levels ?? ['normal', 'normal', 'normal'],
+  colour: cleanColour(saved.colour), // the colour this player likes, or null until they pick one
   speed: saved.speed ?? 'normal',
   sound: saved.sound ?? true,
   // Only the settings you changed are saved, so new defaults still reach you.
@@ -152,7 +154,14 @@ const actionIcon = (k) => (GOOD_COLOURS[k] ? goodChip(k) : iconChip(k, '#5d4a36'
 /** A ruler's portrait in a medallion rimmed with their region's colour. */
 const portrait = (home, cls) => (home ? `<span class="${cls}">${rulerArt(home, REGION_BY_ID[home].colour, esc(RULER_BY_HOME[home].name))}</span>` : '');
 const brand = () => `<b class="brand">Ashurbanipal’s world</b>${nameArt()}`;
-const pchip = (i) => `<i class="pchip" style="background:${PLAYER_COLOURS[i]}"></i>`;
+const pchip = (i, players = viewState()?.players ?? app.table?.seats ?? homeSeats()) => `<i class="pchip" style="background:${colourOf(players, i).hex}"></i>`;
+/** The four seats of a game against computers, with this player's colour in the first. */
+const homeSeats = () => {
+  const usual = usualColours();
+  return (app.colour ? pickColour(usual, 0, app.colour, (i) => i === 0) : usual).map((colour) => ({ colour }));
+};
+/** The colours that other people at an online table have, and their names. */
+const takenColours = (t, mine) => Object.fromEntries(t.seats.map((s, i) => (i !== mine && s.kind !== 'bot' ? [colourOf(t.seats, i).id, s.name] : null)).filter(Boolean));
 
 /** The small drawing helpers that panels.js shares. */
 const H = { esc: (x) => esc(x), goodChip, pchip, portrait, seatLabel, disc: discArt, emblem: (id, n) => emblem(id, n), actionIcon: (k) => actionIcon(k) };
@@ -170,6 +179,7 @@ function renderHome() {
     body = `
       <form id="local-form" class="stack-form">
         <label>Your name <input id="your-name" value="${esc(app.name)}" maxlength="20" autocomplete="off"></label>
+        <fieldset><legend>Your colour</legend>${colourPicker(homeSeats()[0].colour, {}, esc)}</fieldset>
         <fieldset><legend>Computer opponents</legend>
         ${BOT_NAMES.map((n, i) => `<label class="row">${pchip(i + 1)} ${esc(n)}
           <select id="lvl-${i}">${['easy', 'normal'].map((l) => `<option value="${l}" ${app.levels[i] === l ? 'selected' : ''}>${l === 'easy' ? 'Easy' : 'Normal'}</option>`).join('')}</select></label>`).join('')}
@@ -268,6 +278,8 @@ function renderInvite() {
   </main>`;
 }
 
+const lobbyColours = (t, mine) => `<fieldset class="lobby-colours"><legend>Your colour</legend>${colourPicker(colourOf(t.seats, mine).id, takenColours(t, mine), esc)}</fieldset>`;
+
 function renderLobby() {
   const t = app.table;
   if (app.screen === 'reopening') {
@@ -283,6 +295,7 @@ function renderLobby() {
       <div class="buttons share-row">${canShare() ? '<button class="primary" id="invite">Invite friends</button>' : ''}<button id="copy-invite"${canShare() ? '' : ' class="primary"'}>Copy the invite link</button></div>
       <p role="status">${esc(app.shared)}</p>
       <ol class="seats">${t.seats.map((s, i) => `<li>${pchip(i)} <b>${esc(s.name)}</b> <span class="muted">${s.kind === 'human' ? 'you, the host' : s.kind === 'remote' ? 'friend' : 'computer'}</span></li>`).join('')}</ol>
+      ${lobbyColours(t, 0)}
       ${t.connected() ? '' : '<p class="warn">Connecting…</p>'}
       ${t.lastError ? `<p class="warn">${esc(t.lastError)}</p>` : ''}
       <div class="buttons"><button class="primary" id="host-start">Start the game</button><button id="leave">Close the table</button></div>
@@ -300,6 +313,7 @@ function renderLobby() {
   <header class="top"><h1>Table ${esc(t.code)}</h1><p>${text}</p></header>
   <main class="lobby panel">
     ${t.seats.length ? `<ol class="seats">${t.seats.map((s, i) => `<li>${pchip(i)} <b>${esc(s.name)}</b> <span class="muted">${i === t.you ? 'you' : s.kind === 'human' ? 'host' : s.kind === 'remote' ? 'friend' : 'computer'}</span></li>`).join('')}</ol>` : ''}
+    ${status === 'lobby' ? lobbyColours(t, t.you) : ''}
     <div class="buttons"><button id="open-rules">Read the rules</button><button id="leave">Leave</button></div>
   </main>`;
 }
@@ -549,7 +563,7 @@ function renderBoardPanel(s) {
     const done = p.rowsDone ? p.rowsDone.includes(lvl) : p.rows >= lvl;
     return `<tr><th class="lv">${cuneiformNumber(lvl)}${lvl}</th>${cells}<td class="rowmark${done ? ' done' : ''}" title="Build level ${lvl} of all six buildings to take a technology tile">${done ? rowRosette() : '<span class="lg">Tile</span>'}</td></tr>`;
   }).join('');
-  return `<section class="pboard" style="--pc:${PLAYER_COLOURS[who]};--pt:${who === 3 ? '#212121' : '#fff'}">
+  return `<section class="pboard" style="${colourStyle(colourOf(s.players, who))}">
     <div class="pb-head">${portrait(p.home, 'portrait')}<h2>Player board</h2><div class="ptabs">${tabs}</div><span class="pb-sum">${coin(p.silver)} silver · ${p.points} pts · ${p.rows} row${p.rows === 1 ? '' : 's'} complete</span></div>
     <p class="fit-key muted small">Each space shows the goods it needs, ×how many goods it makes, and its points.</p>
     <div class="scroll"><table><thead><tr><th class="lv">Level</th>${head}<th class="lv">Row</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -711,10 +725,11 @@ function onChange() {
 }
 
 function startLocal(fromSave) {
+  const seats = homeSeats();
   const setup = fromSave?.setup ?? {
     seed: randomSeed(),
     settings: app.settings,
-    players: [{ name: app.name || 'Player 1', kind: 'human', level: null }, ...BOT_NAMES.map((n, i) => ({ name: n, kind: 'bot', level: app.levels[i] }))],
+    players: [{ name: app.name || 'Player 1', kind: 'human', level: null, ...seats[0] }, ...BOT_NAMES.map((n, i) => ({ name: n, kind: 'bot', level: app.levels[i], ...seats[i + 1] }))],
   };
   // A game saved before the leaders-score-later rule keeps the scoring order it started with.
   if (fromSave && setup.settings?.leadersScoreLater === undefined) setup.settings = { ...setup.settings, leadersScoreLater: false };
@@ -750,7 +765,7 @@ async function reopenTable(hosted) {
   render();
   let failed = '';
   try {
-    const table = await reopen(hosted, { name: hosted.table.name ?? hosted.table.seats?.[0]?.name ?? app.name, botNames: BOT_NAMES, onChange: () => render() }, () => app.reopening !== attempt);
+    const table = await reopen(hosted, { name: hosted.table.name ?? hosted.table.seats?.[0]?.name ?? app.name, colour: app.colour, botNames: BOT_NAMES, onChange: () => render() }, () => app.reopening !== attempt);
     if (!table) return;
     app.table = table;
     app.online = 'host';
@@ -785,14 +800,18 @@ async function leave() {
   lookForUpdate();
 }
 
+function readLocalForm() {
+  app.name = $('#your-name').value.trim().slice(0, 20) || 'Player 1';
+  app.levels = [0, 1, 2].map((i) => $(`#lvl-${i}`).value);
+  app.speed = $('#speed').value;
+}
+
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = e.target.id;
   app.error = '';
   if (id === 'local-form') {
-    app.name = $('#your-name').value.trim().slice(0, 20) || 'Player 1';
-    app.levels = [0, 1, 2].map((i) => $(`#lvl-${i}`).value);
-    app.speed = $('#speed').value;
+    readLocalForm();
     store({ name: app.name, levels: app.levels, speed: app.speed });
     startLocal(null);
   } else if (id === 'settings-form') {
@@ -811,7 +830,7 @@ document.addEventListener('submit', async (e) => {
     app.busy = true;
     render();
     try {
-      app.table = await HostTable.open({ name: app.name, botNames: BOT_NAMES, onChange: () => render() });
+      app.table = await HostTable.open({ name: app.name, colour: app.colour, botNames: BOT_NAMES, onChange: () => render() });
       app.online = 'host';
       app.screen = 'lobby';
       markHosting(true);
@@ -834,7 +853,7 @@ document.addEventListener('submit', async (e) => {
     app.busy = true;
     render();
     try {
-      app.table = await GuestTable.join({ code, name: app.name, onChange });
+      app.table = await GuestTable.join({ code, name: app.name, colour: app.colour, onChange });
       app.online = 'guest';
       app.screen = 'lobby';
       markTable(code);
@@ -881,6 +900,15 @@ document.addEventListener('click', (e) => {
   if (d.zoom && d.spot === undefined && d.link === undefined) {
     app.zoom = d.zoom;
     render();
+    return;
+  }
+  if (d.colour) {
+    if (app.screen === 'home') readLocalForm(); // redrawing would lose what has been typed
+    app.colour = d.colour;
+    store({ colour: d.colour });
+    app.table?.setColour(d.colour);
+    render();
+    document.querySelector(`[data-colour="${d.colour}"]`)?.focus({ preventScroll: true });
     return;
   }
   if (d.tab) {

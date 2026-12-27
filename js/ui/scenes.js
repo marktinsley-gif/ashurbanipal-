@@ -4,7 +4,7 @@ import { RULER_BY_HOME } from '../data/rulers.js';
 import { homeFactor, majorityPoints, optionsFor, presence } from '../engine/game.js';
 import { TECHS } from '../engine/techs.js';
 import { rosette, skylineArt } from './art.js';
-import { PLAYER_COLOURS } from './board.js';
+import { colourOf, colourStyle } from '../data/colours.js';
 import { regionDie } from './panels.js';
 import { eraLands } from './eras.js';
 import { procession } from './procession.js';
@@ -127,7 +127,7 @@ export function moveList(s, h) {
     if (l.k === 'era') { const [a, ...b] = l.t.split('. '); return `<li class="mv-era"><b>${h.esc(a.replace(/\.$/, ''))}</b>${b.length ? `<span>${h.esc(b.join('. '))}</span>` : ''}</li>`; }
     const m = readMove(s, l);
     const who = l.p !== null && l.p !== undefined;
-    return `<li style="--pc:${who ? PLAYER_COLOURS[l.p] : 'transparent'}"><span class="mv-i">${m.tile ? h.emblem(m.tile, 28) : m.icon ? h.actionIcon(m.icon) : ''}</span><div>${who ? `<small>${h.esc(s.players[l.p].name)}</small>` : ''}<b>${h.esc(m.head)}</b>${m.more ? `<span>${h.esc(m.more)}</span>` : ''}</div><span class="mv-c">${m.cost ? `<b class="${m.cost[0] === '+' ? 'up' : ''}">${m.cost}</b>` : ''}${m.pts ? `<small>+${m.pts} pt${m.pts === '1' ? '' : 's'}</small>` : ''}</span></li>`;
+    return `<li style="${who ? colourStyle(colourOf(s.players, l.p)) : '--pc:transparent'}"><span class="mv-i">${m.tile ? h.emblem(m.tile, 28) : m.icon ? h.actionIcon(m.icon) : ''}</span><div>${who ? `<small>${h.esc(s.players[l.p].name)}</small>` : ''}<b>${h.esc(m.head)}</b>${m.more ? `<span>${h.esc(m.more)}</span>` : ''}</div><span class="mv-c">${m.cost ? `<b class="${m.cost[0] === '+' ? 'up' : ''}">${m.cost}</b>` : ''}${m.pts ? `<small>+${m.pts} pt${m.pts === '1' ? '' : 's'}</small>` : ''}</span></li>`;
   }).join('')}</ol></section>`;
 }
 

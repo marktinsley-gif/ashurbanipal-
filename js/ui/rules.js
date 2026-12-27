@@ -5,13 +5,14 @@ import { BUILDING_NAMES, GOODS, GOOD_NAMES, REGIONS, REGION_BY_ID } from '../dat
 import { RULERS } from '../data/rulers.js';
 import { TECHS, TECH_GROUPS } from '../engine/techs.js';
 import { sceneArt } from './art.js';
-import { GOOD_COLOURS, PLAYER_COLOURS } from './board.js';
+import { GOOD_COLOURS } from './board.js';
+import { COLOURS } from '../data/colours.js';
 import { emblem, regionDie } from './panels.js';
 import { rowRosette } from './scenes.js';
 import { RULES_HTML } from './text.js';
 
-const [BLUE, RED, BLACK, WHITE] = PLAYER_COLOURS;
-const fig = (body, caption = '') => `<figure class="ru-fig">${body}${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+const [YOU, RIVAL] = COLOURS; // the examples' players: the first two seats' usual colours
+const fig = (body, caption = '') => `<figure class="ru-fig" style="--you:${YOU.hex}">${body}${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
 const svg = (w, h, label, body) => `<svg class="ru-map" viewBox="0 0 ${w} ${h}" style="max-width:${w}px" role="img" aria-label="${label}">${body}</svg>`;
 const chips = (g, n, h) => h.goodChip(g).repeat(n);
 const points = (n) => `${n} point${n === 1 ? '' : 's'}`;
@@ -49,8 +50,8 @@ const PICTURES = {
   dice: (st, h) => `<ul class="ru-dice">${GOODS.map((g, i) => `<li>${regionDie(i + 1, 40)}<span><b>${h.goodChip(g)}${BUILDING_NAMES[g]}</b><small>makes ${GOOD_NAMES[g].toLowerCase()}</small></span><span><b>${REGIONS[i].name}</b><small>region</small></span></li>`).join('')}</ul>`,
 
   toll: (st) => fig(svg(440, 96, 'You use your own road and then another player’s road to reach a town. The other player scores a toll.',
-    `${road(50, 42, 160, 42, BLUE)}${road(160, 42, 270, 42, RED)}${town(160, 42, 'Der')}${house(50, 42, BLUE, 2)}<text x="50" y="72">You</text>${town(270, 42, 'Madaktu')}<path class="ru-arrow" d="M60 20Q160 -4 262 22M262 22L251 14M262 22L250 26"/><g transform="translate(384 42)"><rect x="-46" y="-20" width="92" height="40" rx="8" fill="${RED}" class="ru-house"/><text y="6" style="fill:#fff;font-weight:700">Red +${st.tollLand}</text></g>`),
-  `You reach Madaktu along your own road and Red’s. Red scores ${points(st.tollLand)}.`),
+    `${road(50, 42, 160, 42, YOU.hex)}${road(160, 42, 270, 42, RIVAL.hex)}${town(160, 42, 'Der')}${house(50, 42, YOU.hex, 2)}<text x="50" y="72">You</text>${town(270, 42, 'Madaktu')}<path class="ru-arrow" d="M60 20Q160 -4 262 22M262 22L251 14M262 22L250 26"/><g transform="translate(384 42)"><rect x="-46" y="-20" width="92" height="40" rx="8" fill="${RIVAL.hex}" class="ru-house"/><text y="6" style="fill:#fff;font-weight:700">Red +${st.tollLand}</text></g>`),
+  `You reach Madaktu along your own road and ${RIVAL.name}’s. ${RIVAL.name} scores ${points(st.tollLand)}.`),
 
   buying: (st, h) => fig(`<div class="ru-flow"><span class="ru-price">${h.goodChip('C')}<b>5</b></span><span class="ru-do"><span>You buy ${chips('C', 2, h)}</span><small>pay 5 + 5 = 10 silver</small></span><span class="ru-price up">${h.goodChip('C')}<b>7</b></span></div>`, 'You pay the old price for both, and then the price rises by 1 for each.'),
 
@@ -74,7 +75,7 @@ const PICTURES = {
     return `<ul class="gd-acts">${[['road', 'Road', st.landCost, st.tollLand], ['sea', 'Sea lane', st.seaCost, st.tollSea], ['river', 'River route', st.seaCost, st.tollSea]].map(([a, n, c, t]) => act(a, n, `${cost(c)}<br>toll ${points(t)}`)).join('')}</ul>`;
   },
 
-  produce: (st, h) => fig(`<div class="ru-flow"><span class="ru-price">${h.goodChip('G')}<b>6</b></span><span class="ru-do"><span>${h.pchip(0)}You sell ${chips('G', 2, h)} <b>+12 silver</b></span><span>${h.pchip(1)}Red sells ${chips('G', 1, h)} <b>+6 silver</b></span></span><span class="ru-price down">${h.goodChip('G')}<b>3</b></span></div>`, 'Everyone sells at 6. Three grain were sold, so the price then falls by 3.'),
+  produce: (st, h) => fig(`<div class="ru-flow"><span class="ru-price">${h.goodChip('G')}<b>6</b></span><span class="ru-do"><span>${h.pchip(0, [])}You sell ${chips('G', 2, h)} <b>+12 silver</b></span><span>${h.pchip(1, [])}${RIVAL.name} sells ${chips('G', 1, h)} <b>+6 silver</b></span></span><span class="ru-price down">${h.goodChip('G')}<b>3</b></span></div>`, 'Everyone sells at 6. Three grain were sold, so the price then falls by 3.'),
 
   develop: (st, h) => {
     const row = (die, g, cells) => `<div class="ru-dev"><b>${regionDie(die, 34)}<span>${h.goodChip(g)} ${BUILDING_NAMES[g]}</span></b>${cells.map(([cls, text], i) => `<span class="${cls}">Level ${i + 1}<small>${text}</small></span>`).join('')}</div>`;
@@ -87,12 +88,12 @@ const PICTURES = {
     <ul class="ru-tiles">${TECHS.filter((t) => t.group === g.id).map((t) => `<li>${emblem(t.id, 42)}<div><b>${t.name}</b><p>${t.text}</p></div></li>`).join('')}</ul>`).join(''),
 
   majority: (st) => {
-    const have = [['Blue', BLUE, 4], ['Red', RED, 3], ['Black', BLACK, 2], ['White', WHITE, 1]];
+    const have = COLOURS.slice(0, 4).map((c, i) => [c.name, c.hex, 4 - i]);
     return fig(`<div class="ru-maj"><span class="ru-h"></span><span class="ru-h">Buildings</span><span class="ru-h">First region</span><span class="ru-h">Second region</span>${have.map(([n, c, k], i) => `<span><i class="pchip" style="background:${c}"></i> ${n}</span><span class="ru-sq">${`<i style="background:${c}"></i>`.repeat(k)}</span><b>${st.primaryPoints[i]}</b><b>${st.secondaryPoints[i]}</b>`).join('')}</div>`, 'The points for having the most buildings, second most, and so on.');
   },
 
   route: (st) => fig(svg(440, 120, 'A network of five roads whose longest route is four roads long.',
-    `<path class="ru-glow" d="M40 80L135 40L235 74L325 36L405 78"/>${[[40, 80, 135, 40], [135, 40, 235, 74], [235, 74, 325, 36], [325, 36, 405, 78], [135, 40, 175, 100]].map((r) => road(...r, BLUE)).join('')}${[[40, 80], [135, 40], [235, 74], [325, 36], [405, 78], [175, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" class="ru-town"/>`).join('')}${[[86, 48], [186, 45], [276, 43], [374, 47]].map(([x, y], i) => `<text x="${x}" y="${y}" style="font-weight:700">${i + 1}</text>`).join('')}`),
+    `<path class="ru-glow" d="M40 80L135 40L235 74L325 36L405 78"/>${[[40, 80, 135, 40], [135, 40, 235, 74], [235, 74, 325, 36], [325, 36, 405, 78], [135, 40, 175, 100]].map((r) => road(...r, YOU.hex)).join('')}${[[40, 80], [135, 40], [235, 74], [325, 36], [405, 78], [175, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" class="ru-town"/>`).join('')}${[[86, 48], [186, 45], [276, 43], [374, 47]].map(([x, y], i) => `<text x="${x}" y="${y}" style="font-weight:700">${i + 1}</text>`).join('')}`),
   `This player’s longest route is 4. The side road isn’t on it, so it doesn’t count. 1st to 4th place score ${st.longestRoute.join(', ').replace(/, (\d+)$/, ' and $1')}.`),
 
   rulers: (st, h) => `<ul class="ru-rulers">${RULERS.map((r) => `<li>${h.portrait(r.home, 'ru-face')}<div><b>${r.name}${r.name.includes(' of ') ? '' : ` of ${REGION_BY_ID[r.home].name}`}</b><small>${r.title}</small><p>${r.text}</p></div></li>`).join('')}</ul>`,

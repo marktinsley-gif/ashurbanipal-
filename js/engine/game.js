@@ -62,6 +62,7 @@ export function createGame(setup) {
     players: setup.players.map((p) => ({
       name: p.name,
       kind: p.kind,
+      ...(p.colour ? { colour: p.colour } : {}),
       level: p.level ?? null,
       silver: settings.startingSilver,
       points: 0,
