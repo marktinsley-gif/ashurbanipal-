@@ -99,7 +99,7 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 <ul>
 <li><b>Two different dice:</b> skip one level of both types, or of just one of them.</li>
 <li><b>A double:</b> skip one or two levels of that type.</li>
-<li><b>Cost:</b> 1 iron for each level you skip, bought at the cheapest market you are connected to. Tolls apply as usual.</li>
+<li><b>Cost:</b> 1 iron for each level you skip, bought at the cheapest market you are connected to. As with any purchase, tolls apply, and the price of iron there then rises by 1 for each iron you bought.</li>
 <li><b>What you give up:</b> a skipped level never goes on the map. It scores no points, makes no goods, doesn't count for majorities, and gives no free road or technology tile of its own.</li>
 <li><b>What you keep:</b> it still counts towards completing a row.</li>
 </ul>
