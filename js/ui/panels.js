@@ -1,6 +1,6 @@
 // The game table's side panels and small emblems (chosen by Mark, 2026-12-26): technology tiles,
 // region dice, player cards, the era track, market prices, new moves on the map and final scores.
-import { GOODS, GOOD_NAMES, BUILDING_NAMES, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
+import { GOODS, GOOD_NAMES, BUILDING_NAMES, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS, pipColour } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
 import { LEVELS, homeFactor, presence, previewProduce, routeLeaders, sellOptions, turnOrder } from '../engine/game.js';
 import { TECH_BY_ID } from '../engine/techs.js';
@@ -16,7 +16,7 @@ document.addEventListener('toggle', (e) => { const home = e.target.dataset?.powe
 
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 /** A die in its region's colour with white pips: the same mark the map uses beside each region's name. */
-export const regionDie = (v, size = 34) => `<svg class="rdie" viewBox="0 0 34 34" width="${size}" height="${size}" aria-hidden="true"><rect width="34" height="34" rx="7" fill="${REGIONS[v - 1].colour}"/><path d="M7 1.4H27" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/><path d="M7 32.6H27" stroke="#000" stroke-opacity=".28" stroke-width="1.6" stroke-linecap="round"/>${PIPS[v].map((k) => `<circle cx="${8 + ((k - 1) % 3) * 9}" cy="${8 + Math.floor((k - 1) / 3) * 9}" r="3.1" fill="#fff"/>`).join('')}</svg>`;
+export const regionDie = (v, size = 34) => `<svg class="rdie" viewBox="0 0 34 34" width="${size}" height="${size}" aria-hidden="true"><rect width="34" height="34" rx="7" fill="${REGIONS[v - 1].colour}"/><path d="M7 1.4H27" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/><path d="M7 32.6H27" stroke="#000" stroke-opacity=".28" stroke-width="1.6" stroke-linecap="round"/>${PIPS[v].map((k) => `<circle cx="${8 + ((k - 1) % 3) * 9}" cy="${8 + Math.floor((k - 1) / 3) * 9}" r="3.1" fill="${pipColour(v)}"/>`).join('')}</svg>`;
 const dieOf = (id) => REGIONS.findIndex((r) => r.id === id) + 1;
 
 // ------------------------------------------------------------------ technology tile emblems

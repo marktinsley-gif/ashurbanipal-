@@ -2,6 +2,8 @@
 // read on top of each good's colour: a wheat ear, a spool of cloth, an anvil,
 // a horse's head, a cedar tree and an oxhide copper ingot.
 
+import { GOOD_COLOURS } from '../data/map.js';
+
 const SHAPES = {
   G: '<path d="M8 15.5V5.5" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/><ellipse cx="8" cy="3" rx="1.3" ry="2.1"/><ellipse cx="5.9" cy="6.2" rx="1.2" ry="2" transform="rotate(-35 5.9 6.2)"/><ellipse cx="10.1" cy="6.2" rx="1.2" ry="2" transform="rotate(35 10.1 6.2)"/><ellipse cx="5.9" cy="9.6" rx="1.2" ry="2" transform="rotate(-35 5.9 9.6)"/><ellipse cx="10.1" cy="9.6" rx="1.2" ry="2" transform="rotate(35 10.1 9.6)"/>',
   T: '<rect x="3" y="2" width="10" height="2.2" rx="0.6"/><rect x="3" y="11.8" width="10" height="2.2" rx="0.6"/><rect x="5" y="4.2" width="6" height="7.6"/><path d="M5 6h6M5 8h6M5 10h6" stroke-width="0.8" class="ink"/>',
@@ -15,12 +17,10 @@ const SHAPES = {
   H: '<path d="M4.2 15.2c.2-3.4 1-5.4 2.2-6.6L3.5 9.8c-.8.3-1.7-.2-1.8-1.1L1.6 7.6 6 3.4 6.6.9l1.6 1.8c3.4.6 5.6 3.6 5.9 7.4l.3 5.1z"/>',
 };
 
-const INK = { G: '#f0b429', T: '#7e57c2', I: '#78909c', H: '#8d5524', C: '#2e7d32', P: '#d2691e' };
-
 /** The icon as SVG content, in a 16-unit box at (x, y) scaled to `size`. */
 export function iconSvg(good, x, y, size) {
   const s = size / 16;
-  return `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" stroke="none" class="gicon">${SHAPES[good].replace('class="ink"', `stroke="${INK[good]}"`)}</g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" stroke="none" class="gicon">${SHAPES[good].replace('class="ink"', `stroke="${GOOD_COLOURS[good]}"`)}</g>`;
 }
 
 /** A small coloured tile with the icon, for use in HTML. */

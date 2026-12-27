@@ -18,13 +18,18 @@ export const GOODS = ['I', 'H', 'G', 'C', 'P', 'T'];
 export const GOOD_NAMES = { G: 'Grain', T: 'Textiles', I: 'Iron', H: 'Horses', C: 'Cedar', P: 'Copper' };
 export const BUILDING_NAMES = { G: 'Farm', T: 'Weaving house', I: 'Forge', H: 'Stables', C: 'Lumber camp', P: 'Copper mine' };
 
+// One colour for a die number: its building, its good and its region (Mark, 2026-12-27).
+export const GOOD_COLOURS = { I: '#5f97c6', H: '#8f4a38', G: '#ffc32b', C: '#3fa657', P: '#fb7c33', T: '#9468de' };
+/** The pips of a region's die: dark on yellow, where white is hard to see. */
+export const pipColour = (v) => (GOODS[v - 1] === 'G' ? '#3a2d1e' : '#fff');
+
 export const REGIONS = [
-  { id: 'EG', name: 'Egypt', capital: 'memphis', colour: '#ec407a' },
-  { id: 'PH', name: 'Phoenicia', capital: 'tyre', colour: '#880e4f' },
-  { id: 'UR', name: 'Urartu', capital: 'tushpa', colour: '#29b6f6' },
-  { id: 'AS', name: 'Assyria', capital: 'nineveh', colour: '#9e9d24' },
-  { id: 'BA', name: 'Babylonia', capital: 'babylon', colour: '#00897b' },
-  { id: 'EL', name: 'Elam', capital: 'susa', colour: '#5c6bc0' },
+  { id: 'EG', name: 'Egypt', capital: 'memphis', colour: GOOD_COLOURS.I },
+  { id: 'PH', name: 'Phoenicia', capital: 'tyre', colour: GOOD_COLOURS.H },
+  { id: 'UR', name: 'Urartu', capital: 'tushpa', colour: GOOD_COLOURS.G },
+  { id: 'AS', name: 'Assyria', capital: 'nineveh', colour: GOOD_COLOURS.C },
+  { id: 'BA', name: 'Babylonia', capital: 'babylon', colour: GOOD_COLOURS.P },
+  { id: 'EL', name: 'Elam', capital: 'susa', colour: GOOD_COLOURS.T },
 ];
 
 // Starting prices (silver shekels) in each region's market, by what the region
