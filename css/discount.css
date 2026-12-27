@@ -1,0 +1,8 @@
+/* A building discount tile on the player board: a gold label over a gold column (Mark, 2026-12-27) */
+.pboard th .cut-tag { display: block; margin-top: 4px; padding: 2px 4px; border-radius: 4px; background: var(--gold); color: #1d1a16; font-size: 13px; font-weight: 700; line-height: 1.3; font-variant-numeric: lining-nums; white-space: nowrap; box-shadow: 0 0 0 1px #0004; }
+:root .pboard td.cut.cut { background: color-mix(in srgb, var(--gold) 26%, var(--cell)); }
+:root .pboard td.cut:not(.next) { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+@media (max-width: 760px) {
+  :root .pboard th .cut-tag { font-size: 10px; padding: 1px 0; margin-top: 2px; }
+}
+:root .pboard td.cut .g { color: var(--ink); opacity: .85; }

@@ -3,7 +3,7 @@
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
-import { LEVELS, buildingGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, sellOptions, turnOrder } from '../engine/game.js';
+import { LEVELS, fullGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, sellOptions, turnOrder } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
@@ -525,13 +525,16 @@ function renderBoardPanel(s) {
   const st = s.settings;
   const tabs = s.players.map((q, i) => `<button class="${i === who ? 'on' : ''}" data-board="${i}">${pchip(i)}${esc(i === me() ? `${q.name} (you)` : q.name)}</button>`).join('');
   const levels = Array.from({ length: LEVELS }, (_, i) => i + 1);
-  const head = GOODS.map((g) => `<th>${sceneArt(g)}${goodChip(g)} ${esc(BUILDING_NAMES[g])}<small>${p.board[g]} of ${LEVELS}${p.skipped?.[g]?.length ? ` (${p.skipped[g].length} skipped)` : ''}</small><span class="job">${esc(jobText(st, g))}</span></th>`).join('');
+  // A discount tile marks its column and leaves the full cost showing, as the player picks which good to leave out (Mark, 2026-12-27).
+  const cut = (g) => p.techs.includes('d' + g) && p.board[g] < LEVELS;
+  const head = GOODS.map((g) => `<th>${sceneArt(g)}${goodChip(g)} ${esc(BUILDING_NAMES[g])}<small>${p.board[g]} of ${LEVELS}${p.skipped?.[g]?.length ? ` (${p.skipped[g].length} skipped)` : ''}</small><span class="job">${esc(jobText(st, g))}</span>${cut(g) ? `<span class="cut-tag">−1 good<span class="lg">, you choose</span></span>` : ''}</th>`).join('');
   const rows = levels.map((lvl) => {
     const cells = GOODS.map((g) => {
       const skipped = (p.skipped?.[g] ?? []).includes(lvl);
       const built = p.board[g] >= lvl && !skipped;
       const next = p.board[g] + 1 === lvl;
-      const goods = buildingGoods(s, who, g, lvl);
+      const goods = fullGoods(s, g, lvl);
+      const off = !built && cut(g);
       const out = outputOf(st, g, lvl);
       const pts = pointsOf(st, g, lvl);
       const perks = [];
@@ -539,7 +542,7 @@ function renderBoardPanel(s) {
       if (g === 'P' && (st.copperTech ?? []).includes(lvl)) perks.push('tile');
       if (g === 'C' && st.lumberDoubleFrom && lvl >= st.lumberDoubleFrom) perks.push('counts 2');
       if (skipped) return `<td class="skipped" title="${BUILDING_NAMES[g]} level ${lvl}: skipped by Develop. Nothing on the map: no points, output or perk, but it counts towards the row."><span class="sk">Skipped</span><span class="g"><span class="lg">counts for the row</span></span></td>`;
-      return `<td class="${built ? 'built' : next ? 'next' : ''}" title="${BUILDING_NAMES[g]} level ${lvl}: needs ${goods.map((x) => GOOD_NAMES[x].toLowerCase()).join(', ') || 'no goods'}${st.buildSilver[lvl - 1] ? ` and ${st.buildSilver[lvl - 1]} silver` : ''}; produces ${out}; scores ${pts} when built${perks.length ? '; ' + perks.join(', ') : ''}">
+      return `<td class="${built ? 'built' : next ? 'next' : ''}${off ? ' cut' : ''}" title="${BUILDING_NAMES[g]} level ${lvl}: needs ${goods.map((x) => GOOD_NAMES[x].toLowerCase()).join(', ') || 'no goods'}${off ? ', less one of your choice (discount tile)' : ''}${st.buildSilver[lvl - 1] ? ` and ${st.buildSilver[lvl - 1]} silver` : ''}; produces ${out}; scores ${pts} when built${perks.length ? '; ' + perks.join(', ') : ''}">
         <span class="c">${st.buildSilver[lvl - 1] ? coin(st.buildSilver[lvl - 1]) : ''}${goods.map(goodChip).join('')}</span>
         <span class="g"><span class="lg">makes ${out} · ${pts} pt${pts === 1 ? '' : 's'}</span><span class="sm"><b>×${out}</b> ${pts}pt</span></span>${perks.length ? `<span class="perk">${perks.join(' · ')}</span>` : ''}</td>`;
     }).join('');
@@ -550,7 +553,7 @@ function renderBoardPanel(s) {
     <div class="pb-head">${portrait(p.home, 'portrait')}<h2>Player board</h2><div class="ptabs">${tabs}</div><span class="pb-sum">${coin(p.silver)} silver · ${p.points} pts · ${p.rows} row${p.rows === 1 ? '' : 's'} complete</span></div>
     <p class="fit-key muted small">Each space shows the goods it needs, ×how many goods it makes, and its points.</p>
     <div class="scroll"><table><thead><tr><th class="lv">Level</th>${head}<th class="lv">Row</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="muted small">Each column is built from the top down. A cell shows the goods it needs (bought at market price), the goods it produces and the points it scores when built. Filled cells are built, hatched cells were skipped with Develop, and the outlined cell is next. Completing a row (that level of all six buildings) earns a technology tile.</p>
+    <p class="muted small">Each column is built from the top down. A cell shows the goods it needs (bought at market price), the goods it produces and the points it scores when built. Filled cells are built, hatched cells were skipped with Develop, and the outlined cell is next. ${GOODS.some(cut) ? 'A gold column has a discount tile: each building there needs one good fewer than shown, and you choose which. ' : ''}Completing a row (that level of all six buildings) earns a technology tile.</p>
     ${p.techs.length ? `<div class="ptechs">${p.techs.map((t) => `<span>${emblem(t, 40)}<b>${esc(TECH_BY_ID[t].name)}</b>: ${esc(TECH_BY_ID[t].text)}</span>`).join('')}</div>` : ''}
   </section>`;
 }
