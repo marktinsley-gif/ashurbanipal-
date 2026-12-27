@@ -3,7 +3,7 @@
 
 import { RULERS, RULER_BY_HOME } from '../data/rulers.js';
 import { BUILDING_NAMES, GOODS, GOOD_NAMES, LINKS, PLACE_BY_ID, REGIONS, REGION_BY_ID, SPOTS } from '../data/map.js';
-import { LEVELS, fullGoods, developChoices, developCost, freeRoadTargets, jobText, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, sellOptions, turnOrder } from '../engine/game.js';
+import { LEVELS, fullGoods, developChoices, developCost, freeRoadTargets, jobText, linkTotal, outputOf, pointsOf, goodOf, marketsFrom, nextPlayer, optionsFor, pairChoices, prevPlayer, sellOptions, turnOrder } from '../engine/game.js';
 import { DEFAULT_SETTINGS, PER_LEVEL, mergeSettings } from '../engine/settings.js';
 import { TECH_BY_ID } from '../engine/techs.js';
 import { randomSeed } from '../engine/rng.js';
@@ -398,7 +398,8 @@ function targetWithMarkets(s, opts, t) {
     if (!m) return b;
     return { ...b, region: m.region, unit: s.prices[m.region][b.good] };
   });
-  silver += buys.reduce((a, b) => a + b.unit * b.qty, 0);
+  const goods = buys.reduce((a, b) => a + b.unit * b.qty, 0);
+  silver = t.base ? linkTotal(t.base, goods) : silver + goods;
   return { ...t, buys, silver, affordable: silver <= s.players[me()].silver };
 }
 
