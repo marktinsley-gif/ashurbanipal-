@@ -1,5 +1,5 @@
 // The bar at the bottom of a phone: silver, points and buttons that jump to each part of the page.
-const STOPS = [['.map-wrap', 'Map'], ['.turn', 'Dice'], ['.pboard', 'Board'], ['.players', 'Players'], ['.market', 'Prices'], ['.schedule', 'Era']];
+const STOPS = [['.map-wrap', 'Map'], ['.turn', 'Dice'], ['.pboard', 'Board'], ['.players', 'Players'], ['.schedule', 'Era'], ['.market', 'Prices']];
 // The bar stays in the page while the game behind it is redrawn, so a redraw can't swallow a tap.
 export function installQuickBar() {
   document.body.insertAdjacentHTML('beforeend', '<nav id="qbar" aria-label="Jump to" hidden></nav>');
