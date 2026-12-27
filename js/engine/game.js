@@ -447,8 +447,8 @@ export function optionsFor(state, player, kind, region, good, drop) {
       const routeTolls = tollsFor(state, player, routeLinks(found, from));
       const base = linkCost(state, player, l);
       const buy = purchase(state, player, from, base.goods);
-      const silver = base.silver + buy.silver;
-      targets.push({ link: l.id, from, silver, buys: buy.buys, tolls: [...routeTolls, ...buy.tolls], affordable: silver <= p.silver });
+      const silver = linkTotal(base, buy.silver);
+      targets.push({ link: l.id, from, base: { silver: base.silver, less: base.less }, silver, buys: buy.buys, tolls: [...routeTolls, ...buy.tolls], affordable: silver <= p.silver });
     }
     return { kind, region, targets, why: targets.length ? '' : 'No connection there touches your network.' };
   }
@@ -552,8 +552,13 @@ function linkCost(state, player, l) {
   const base = water(l) ? state.settings.seaCost : state.settings.landCost;
   const goods = [...base.goods];
   if (state.players[player].techs.includes('cheaproad')) goods.pop();
-  return { silver: base.silver, goods };
+  return { silver: base.silver, goods, less: state.players[player].techs.includes('waystation') ? 3 : 0 };
 }
+/** What a connection costs in all: its silver and goods, less the Way stations discount, which never takes it under 2. */
+export const linkTotal = (base, goodsSilver) => {
+  const full = base.silver + goodsSilver;
+  return base.less ? Math.min(full, Math.max(2, full - base.less)) : full;
+};
 
 /** Each good produced drops in price by the amount produced (as in Clans of Caledonia). */
 export function priceDrops(totals) {
@@ -922,7 +927,7 @@ function buildLink(state, player, region, linkId, markets, free = false) {
     const routeTolls = tollsFor(state, player, routeLinks(found, from));
     const base = free ? { silver: 0, goods: [] } : linkCost(state, player, l);
     const buy = free ? { silver: 0, buys: [], tolls: [] } : purchase(state, player, from, base.goods, markets);
-    const silver = base.silver + buy.silver;
+    const silver = free ? 0 : linkTotal(base, buy.silver);
     if (silver > p.silver) fail(`That costs ${silver} silver and you have ${p.silver}.`);
     pay(state, player, { silver, buys: buy.buys, tolls: [...routeTolls, ...buy.tolls] });
     state.links[l.id] = player;

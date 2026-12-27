@@ -39,6 +39,8 @@ const EMBLEMS = {
   // A Phoenician ship with its striped sail.
   sealanes: `<path d="M10 37H50Q52 30 55 28Q56 46 43 48H18Q8 47 6 30Q9 32 10 37Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.6"/><path d="M30 37V8" stroke="${CREAM}" stroke-width="2.6"/><path d="M16 11H44Q41 21 44 31H16Q19 21 16 11Z" fill="${CREAM}" stroke="${INK}" stroke-width="1.6"/><path d="M23.5 11Q26 21 23.5 31M36.5 11Q34 21 36.5 31" stroke="${INK}" stroke-width="1.6" fill="none"/>${line('M7 54q4-4 8 0t8 0t8 0t8 0t8 0t6 0', 2, CREAM)}`,
   cheaproad: `<path d="M22 8H38L50 52H10Z" fill="${CREAM}" stroke="${INK}" stroke-width="1.6"/><path d="M27 8.5L24 20H36L33 8.5M23 24L20.5 34H39.5L37 24M19.5 38L16 51.5H44L40.5 38" fill="none" stroke="${INK}" stroke-width="1.6"/>${badge('−1')}`,
+  // A walled post by the road, where royal messengers changed horses.
+  waystation: `<path d="M4 47Q18 37 30 42T56 34" fill="none" stroke="${INK}" stroke-width="8.5"/><path d="M4 47Q18 37 30 42T56 34" fill="none" stroke="${CREAM}" stroke-width="5.5"/><path d="M12 35V15H17V19H22V15H28V19H33V15H38V35Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.6"/><path d="M21 35V28Q25 22 29 28V35Z" fill="${INK}"/>${badge('−3')}`,
   borrow: `${[0, 1].map((i) => `<rect x="${i ? 26 : 8}" y="${i ? 26 : 14}" width="26" height="19" rx="9.5" transform="rotate(32 ${i ? 39 : 21} ${i ? 35.5 : 23.5})" fill="none" stroke="${INK}" stroke-width="9"/><rect x="${i ? 26 : 8}" y="${i ? 26 : 14}" width="26" height="19" rx="9.5" transform="rotate(32 ${i ? 39 : 21} ${i ? 35.5 : 23.5})" fill="none" stroke="${i ? GOLD : CREAM}" stroke-width="5.5"/>`).join('')}`,
 };
 // Tribute: a stack of silver rings, as silver was weighed, not coined (2026-12-26).

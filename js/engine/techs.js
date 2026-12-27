@@ -30,6 +30,7 @@ export const TECHS = [
   { id: 'dual', group: 'connect', name: 'Road gangs', text: 'When you connect, you may build a second connection in the other die’s region (paid in full).' },
   { id: 'sealanes', group: 'connect', name: 'Phoenician pilots', text: 'You may build sea lanes and river routes.' },
   { id: 'cheaproad', group: 'connect', name: 'Royal road', text: 'Your connections need one fewer good.' },
+  { id: 'waystation', group: 'connect', name: 'Way stations', text: 'Your connections cost 3 silver less, but never under 2.' }, // (Mark, 2026-12-27)
   { id: 'borrow', group: 'connect', name: 'Caravan treaty', text: 'For longest route, one other player’s connection counts as yours too (the one that helps you most).' },
 ];
 

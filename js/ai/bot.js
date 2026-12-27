@@ -4,7 +4,7 @@
 
 import { GOODS, LINKS, PLACE_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { TECH_BY_ID } from '../engine/techs.js';
-import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, majorityPoints, marketsFrom, sellOptions, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
+import { applyAction, developChoices, developCost, freeRoadTargets, goodOf, homeFactor, linkTotal, majorityPoints, marketsFrom, sellOptions, nextPlayer, outputOf, pointsOf, routeWith, optionsFor, pairChoices, reach, regionOf, routeLeaders } from '../engine/game.js';
 import { nextFloat } from '../engine/rng.js';
 import { TUNED } from './tuned.js';
 
@@ -78,6 +78,7 @@ function weighTolls(state, player, t, style) {
     for (const x of best.m.tolls) tolls.set(x.link, x);
     return { ...b, region: best.m.region, unit: best.unit };
   });
+  if (t.base) silver = linkTotal(t.base, buys.reduce((a, b) => a + b.unit * b.qty, 0));
   if (silver > state.players[player].silver) return t; // can't afford to be choosy
   return { ...t, silver, buys, tolls: [...tolls.values()], markets, affordable: true };
 }
@@ -298,6 +299,7 @@ function rawTechValue(state, player, id) {
   if (id === 'dual') return 2 + 6 * left;
   if (id === 'sealanes') return 2 + 6 * left;
   if (id === 'cheaproad') return 1.5 + 4 * left;
+  if (id === 'waystation') return p.techs.includes('cheaproad') ? 0 : 1 + 2.7 * left; // Royal road already leaves little to save
   if (id === 'borrow') {
     const r = routeLeaders(state);
     return r.lengths[player] >= r.top - 2 ? 2 + 4 * left : 1;
