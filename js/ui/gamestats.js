@@ -1,7 +1,7 @@
 // End-of-game statistics page (Mark, 2026-12-26): points and silver over the game,
 // who earned from whose connections, and where each player's silver came from and went.
 // Reads state.stats, which the engine records (gameStats in game.js); games saved before it have none.
-import { PLAYER_COLOURS } from './board.js';
+import { colourOf } from '../data/colours.js';
 
 let W = 640;
 const HT = 220;
@@ -27,8 +27,8 @@ function chart(s, key, title, unit, h) {
   const order = s.players.map((_, i) => i).sort((a, b) => vals[b][n] - vals[a][n]);
   const lines = order.slice().reverse().map((i) => {
     const d = vals[i].map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join('');
-    const c = PLAYER_COLOURS[i];
-    return `${i === 3 ? `<path d="${d}" class="gs-halo"/>` : ''}<path d="${d}" stroke="${c}" class="gs-line"/><circle cx="${x(n)}" cy="${y(vals[i][n])}" r="4" fill="${c}" class="gs-dot"/>`;
+    const { hex: c, day } = colourOf(s.players, i);
+    return `${day ? `<path d="${d}" class="gs-halo"/>` : ''}<path d="${d}" stroke="${c}" class="gs-line"/><circle cx="${x(n)}" cy="${y(vals[i][n])}" r="4" fill="${c}" class="gs-dot"/>`;
   }).join('');
   // Names at the line ends, pushed apart so they don't overlap.
   const tags = order.map((i) => ({ i, y: y(vals[i][n]) + 4 }));
@@ -52,8 +52,8 @@ function tollTable(s, h) {
   const cell = (v) => `<td style="--a:${(v / max).toFixed(2)}">${v || '·'}</td>`;
   return `<h3>Who used whose connections</h3>
     <p class="muted small">Points each player (row) scored when others (column) used their roads, rivers and sea lanes.</p>
-    <table class="gs-tolls"><thead><tr><th></th>${idx.map((j) => `<th>${h.pchip(j)}${h.esc(short(s.players[j].name))}</th>`).join('')}<th>Total</th></tr></thead><tbody>
-    ${idx.map((i) => `<tr><th>${h.pchip(i)}${h.esc(short(s.players[i].name))}</th>${idx.map((j) => (i === j ? '<td class="gs-self"></td>' : cell(t[i][j]))).join('')}<td><b>${t[i].reduce((a, b) => a + b, 0)}</b></td></tr>`).join('')}
+    <table class="gs-tolls"><thead><tr><th></th>${idx.map((j) => `<th>${h.pchip(j, s.players)}${h.esc(short(s.players[j].name))}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${idx.map((i) => `<tr><th>${h.pchip(i, s.players)}${h.esc(short(s.players[i].name))}</th>${idx.map((j) => (i === j ? '<td class="gs-self"></td>' : cell(t[i][j]))).join('')}<td><b>${t[i].reduce((a, b) => a + b, 0)}</b></td></tr>`).join('')}
     </tbody></table>`;
 }
 
@@ -61,12 +61,12 @@ function silverTable(s, h) {
   const st = s.stats;
   return `<h3>Silver in and out</h3>
     <table class="gs-silver"><thead><tr><th></th><th>From producing</th><th>From others producing</th><th>Spent</th><th>Left</th></tr></thead><tbody>
-    ${s.result.ranking.map((i) => `<tr><th>${h.pchip(i)}${h.esc(short(s.players[i].name))}</th><td>${st.ownSale[i]}</td><td>${st.otherSale[i]}</td><td>${st.spent[i]}</td><td>${s.players[i].silver}</td></tr>`).join('')}
+    ${s.result.ranking.map((i) => `<tr><th>${h.pchip(i, s.players)}${h.esc(short(s.players[i].name))}</th><td>${st.ownSale[i]}</td><td>${st.otherSale[i]}</td><td>${st.spent[i]}</td><td>${s.players[i].silver}</td></tr>`).join('')}
     </tbody></table>`;
 }
 
 function highlights(s, h) {
-  const out = highlightList(s, (i) => `${h.pchip(i)}<b>${h.esc(s.players[i].name)}</b>`);
+  const out = highlightList(s, (i) => `${h.pchip(i, s.players)}<b>${h.esc(s.players[i].name)}</b>`);
   return `<ul class="gs-high">${out.map((t) => `<li>${t}</li>`).join('')}</ul>`;
 }
 
@@ -205,14 +205,14 @@ export async function drawStats(canvas, s) {
   const max = Math.max(1, ...t.flat());
   const rowH = 52;
   c.font = "700 24px 'Alegreya Sans', sans-serif";
-  idx.forEach((j) => { chip(c, L + name0 + colW * j + colW / 2, y + 22, 13, j); });
+  idx.forEach((j) => { chip(c, L + name0 + colW * j + colW / 2, y + 22, 13, colourOf(s.players, j).hex); });
   c.fillStyle = INK;
   c.textAlign = 'center';
   c.fillText('Total', L + name0 + colW * idx.length + colW / 2, y + 31);
   y += 48;
   for (const i of idx) {
     c.textAlign = 'left';
-    chip(c, L + 14, y + rowH / 2, 13, i);
+    chip(c, L + 14, y + rowH / 2, 13, colourOf(s.players, i).hex);
     c.fillStyle = INK;
     c.font = "700 28px 'Alegreya Sans', sans-serif";
     c.fillText(fit(c, P[i].name, name0 - 50), L + 38, y + rowH / 2 + 10);
@@ -245,7 +245,7 @@ export async function drawStats(canvas, s) {
   const st = s.stats;
   for (const i of s.result.ranking) {
     c.textAlign = 'left';
-    chip(c, L + 14, y + 24, 13, i);
+    chip(c, L + 14, y + 24, 13, colourOf(s.players, i).hex);
     c.fillStyle = INK;
     c.font = "700 28px 'Alegreya Sans', sans-serif";
     c.fillText(fit(c, P[i].name, name0 - 50), L + 38, y + 34);
@@ -300,9 +300,10 @@ function picChart(c, s, key, title, L, top, R, height) {
   c.lineCap = 'round';
   for (const i of order.slice().reverse()) {
     const path = () => { c.beginPath(); vals[i].forEach((v, k) => (k ? c.lineTo(x(k), y(v)) : c.moveTo(x(k), y(v)))); };
-    if (i === 3) { c.strokeStyle = MUTED; c.lineWidth = 9; path(); c.stroke(); }
-    c.strokeStyle = PLAYER_COLOURS[i]; c.lineWidth = 5; path(); c.stroke();
-    chip(c, x(n), y(vals[i][n]), 9, i);
+    const { hex, day } = colourOf(s.players, i);
+    if (day) { c.strokeStyle = MUTED; c.lineWidth = 9; path(); c.stroke(); }
+    c.strokeStyle = hex; c.lineWidth = 5; path(); c.stroke();
+    chip(c, x(n), y(vals[i][n]), 9, hex);
   }
   const tags = order.map((i) => ({ i, y: y(vals[i][n]) + 9 }));
   for (let k = 1; k < tags.length; k++) tags[k].y = Math.max(tags[k].y, tags[k - 1].y + 30);
@@ -315,10 +316,10 @@ function picChart(c, s, key, title, L, top, R, height) {
   return top + height;
 }
 
-function chip(c, x, y, r, i) {
+function chip(c, x, y, r, colour) {
   c.fillStyle = MUTED;
   c.beginPath(); c.arc(x, y, r + 1.5, 0, 7); c.fill();
-  c.fillStyle = PLAYER_COLOURS[i];
+  c.fillStyle = colour;
   c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
 }
 
@@ -376,7 +377,7 @@ export function statsRecord(s) {
 export function statsFrom(g) {
   const { silver, per, eras, ...stats } = g.stats;
   return {
-    players: g.players.map((p, i) => ({ name: p.name, points: p.points, silver: silver[i] ?? 0 })),
+    players: g.players.map((p, i) => ({ name: p.name, colour: p.colour, points: p.points, silver: silver[i] ?? 0 })),
     settings: { roundsPerEra: per, eras },
     result: { ranking: g.ranking },
     stats,

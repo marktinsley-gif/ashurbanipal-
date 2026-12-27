@@ -9,6 +9,7 @@
 // Nothing a friend sends is trusted: the host checks every move with the
 // rules engine and only takes moves for that friend's own seat.
 
+import { cleanColour, pickColour, usualColours } from '../data/colours.js';
 import { peerLobby } from './peer-room.js';
 import { makeCode, mergeLog, packState, unpackState, PROTOCOL, roomName, fitMessage } from './wire.js';
 
@@ -132,13 +133,15 @@ const REOPENED_AWAY_MS = 45000; // friends need longer to notice that a table ha
 // ------------------------------------------------------------------ host
 
 export class HostTable {
-  static async open({ code = makeCode(), name, botNames, onChange, seats }) {
+  static async open({ code = makeCode(), name, colour, botNames, onChange, seats }) {
     const room = await joinRoom(code, 'host');
     const t = new HostTable(room, code, onChange);
     t.name = name;
     t.botNames = botNames;
-    t.seats = seats ? seats.map((s) => ({ ...s, peer: null })) : [{ kind: 'human', name, level: null }, ...[0, 1, 2].map((i) => ({ kind: 'bot', name: botNames[i], level: 'normal' }))];
+    const usual = usualColours();
+    t.seats = seats ? seats.map((s) => ({ ...s, peer: null })) : [{ kind: 'human', name, level: null, colour: usual[0] }, ...[0, 1, 2].map((i) => ({ kind: 'bot', name: botNames[i], level: 'normal', colour: usual[i + 1] }))];
     t.started = Boolean(seats);
+    if (colour) t.giveColour(0, colour);
     t.listen();
     t.publish();
     return t;
@@ -177,6 +180,18 @@ export class HostTable {
     this.onChange();
   }
 
+  /** Gives a seat the colour its player wants, before the game starts, unless another person has it. */
+  giveColour(seat, want) {
+    if (this.started || !cleanColour(want) || this.seats[seat].colour === want) return false;
+    const colours = pickColour(this.seats.map((s) => s.colour), seat, want, (i) => this.seats[i].kind !== 'bot');
+    colours?.forEach((c, i) => { this.seats[i].colour = c; });
+    return Boolean(colours);
+  }
+
+  setColour(want) {
+    if (this.giveColour(0, want)) this.publish();
+  }
+
   reconcile() {
     if (this.closed) return;
     const guests = this.guests();
@@ -191,11 +206,12 @@ export class HostTable {
           seat.name = name;
           changed = true;
         }
+        if (this.giveColour(i, here.presence.colour)) changed = true;
         this.clearAway(i);
         return;
       }
       if (!this.started) {
-        this.seats[i] = { kind: 'bot', name: this.botNames[i - 1] ?? `Player ${i + 1}`, level: 'normal' };
+        this.seats[i] = { kind: 'bot', name: this.botNames[i - 1] ?? `Player ${i + 1}`, level: 'normal', colour: seat.colour };
         changed = true;
       } else if (seat.peer) {
         seat.peer = null;
@@ -215,10 +231,12 @@ export class HostTable {
         kind: 'remote',
         name: this.started ? old.name : cleanName(g.presence.name, 'Friend'),
         level: 'normal',
+        colour: old.colour,
         peer: g.peer,
         by: g.by ?? null,
         tok: typeof g.presence.tok === 'string' ? g.presence.tok.slice(0, 40) : null,
       };
+      this.giveColour(i, g.presence.colour);
       seated.add(g.peer);
       this.clearAway(i);
       changed = true;
@@ -283,7 +301,7 @@ export class HostTable {
   }
 
   setup(seed, settings) {
-    return { seed, settings, players: this.seats.map((s) => ({ name: s.name, kind: s.kind, level: s.kind === 'human' ? null : s.level })) };
+    return { seed, settings, players: this.seats.map((s) => ({ name: s.name, kind: s.kind, level: s.kind === 'human' ? null : s.level, colour: s.colour })) };
   }
 
   attach(ctl, gameId = randomId()) {
@@ -298,7 +316,7 @@ export class HostTable {
   }
 
   saveData() {
-    return { code: this.code, gameId: this.gameId, seats: this.seats.map(({ kind, name, level, by, tok }) => ({ kind, name, level, by: by ?? null, tok: tok ?? null })) };
+    return { code: this.code, gameId: this.gameId, seats: this.seats.map(({ kind, name, level, colour, by, tok }) => ({ kind, name, level, colour, by: by ?? null, tok: tok ?? null })) };
   }
 
   connected() {
@@ -328,7 +346,7 @@ export class HostTable {
   }
 
   buildMessage() {
-    const seats = this.seats.map((s) => ({ n: s.name, k: s.kind, l: s.level, p: s.kind === 'human' ? null : (s.peer ?? null) }));
+    const seats = this.seats.map((s) => ({ n: s.name, k: s.kind, l: s.level, c: s.colour, p: s.kind === 'human' ? null : (s.peer ?? null) }));
     const msg = { tm: PROTOCOL, role: 'host', code: this.code, name: this.name, seats, game: null };
     const ctl = this.ctl;
     if (ctl && this.gameId) {
@@ -354,11 +372,11 @@ export class HostTable {
 // ------------------------------------------------------------------ guest
 
 export class GuestTable {
-  static async join({ code, name, onChange }) {
+  static async join({ code, name, colour, onChange }) {
     const room = await joinRoom(code, 'guest');
     const t = new GuestTable(room, code, name, onChange);
     t.listen();
-    await room.presence({ tm: PROTOCOL, role: 'guest', code, name, tok: t.tok, act: null });
+    await room.presence({ tm: PROTOCOL, role: 'guest', code, name, colour: colour ?? null, tok: t.tok, act: null });
     t.joinedAt = Date.now();
     setTimeout(() => onChange(), 9000);
     return t;
@@ -445,7 +463,7 @@ export class GuestTable {
     this.hostGone = false;
     const m = host.presence;
     this.hostName = cleanName(m.name, 'The host');
-    this.seats = m.seats.slice(0, 4).map((s, i) => ({ name: cleanName(s?.n, `Player ${i + 1}`), kind: ['human', 'bot', 'remote'].includes(s?.k) ? s.k : 'bot', level: typeof s?.l === 'string' ? s.l : null, peer: s?.p ?? null }));
+    this.seats = m.seats.slice(0, 4).map((s, i) => ({ name: cleanName(s?.n, `Player ${i + 1}`), kind: ['human', 'bot', 'remote'].includes(s?.k) ? s.k : 'bot', level: typeof s?.l === 'string' ? s.l : null, colour: cleanColour(s?.c), peer: s?.p ?? null }));
     const seat = this.seats.findIndex((s) => s.kind === 'remote' && s.peer === me);
     this.you = seat < 0 ? null : seat;
     const game = m.game;
@@ -488,6 +506,11 @@ export class GuestTable {
 
   get canUndo() {
     return false;
+  }
+
+  /** Asks the host for a colour. The host gives it unless another person has it. */
+  setColour(want) {
+    this.room.presence({ colour: want }).catch((e) => console.warn('Could not ask for a colour', e));
   }
 
   /** Send a move. Returns an error message, or null when it was sent. */

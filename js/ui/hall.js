@@ -15,8 +15,8 @@ export function record(s, at = Date.now()) {
   const stats = statsRecord(s); // games finished since 27 December 2026 keep their stats too
   return { at, ...summary(s), ...(stats ? { stats } : {}) };
 }
-// Points by kind are left out: games kept before 26 December 2026 don't have them.
-const key = (g) => JSON.stringify([g.ranking, g.players.map(({ from, ...p }) => p)]);
+// Points by kind and colours are left out: games kept before 26 and 27 December 2026 don't have them.
+const key = (g) => JSON.stringify([g.ranking, g.players.map(({ from, colour, ...p }) => p)]);
 const same = (a, b) => key(a) === key(b);
 /** Keeps a finished game once, however often its results are shown. */
 export function remember(s) {
@@ -37,7 +37,7 @@ export function hallPage(games, h) {
     const w = g.players[g.ranking[0]];
     const r = RULER_BY_HOME[w.home];
     return `<li><span class="hl-face">${r ? rulerArt(w.home, REGION_BY_ID[w.home].colour) : ''}</span><div><small>${date(g.at)}</small><h3>${h.esc(w.name)}</h3><p>${r ? `${h.esc(r.name)} · ` : ''}${h.esc(w.title)}</p>
-      <ol>${g.ranking.map((i) => `<li>${h.pchip(i)}${h.esc(g.players[i].name)} <b>${g.players[i].points}</b></li>`).join('')}</ol><div class="hl-b"><button data-hall="${k}">${w.from ? 'See the results and tablets' : 'Read the tablets'}</button>${g.stats ? `<button data-hall-stats="${k}">Game stats</button>` : ''}</div></div></li>`;
+      <ol>${g.ranking.map((i) => `<li>${h.pchip(i, g.players)}${h.esc(g.players[i].name)} <b>${g.players[i].points}</b></li>`).join('')}</ol><div class="hl-b"><button data-hall="${k}">${w.from ? 'See the results and tablets' : 'Read the tablets'}</button>${g.stats ? `<button data-hall-stats="${k}">Game stats</button>` : ''}</div></div></li>`;
   }).join('')}</ul><p class="muted small">Kept on this device only.</p>`;
 }
 export function installHall(games, h) {

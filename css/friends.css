@@ -12,3 +12,7 @@ textarea { width: 100%; border: 1px solid var(--line); background: var(--panel);
 .fb-dialog p { margin: 0; } #fb-said:empty { display: none; } #fb-said { font-weight: 700; }
 @media (max-width: 600px) { .fb-dialog fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .reopen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 16px; padding: 10px 12px; background: var(--cell); border: 1px solid var(--gold); border-radius: 8px; } .reopen p { margin: 0; }
+/* Picking your colour, before a game against computers and in the lobby. */
+.colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
+.colours button { display: flex; align-items: center; gap: 4px; padding: 6px 10px; text-align: left; } .colours .pchip { flex: none; width: 20px; height: 20px; }
+:root .colours button[aria-pressed='true'] { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); font-weight: 700; }

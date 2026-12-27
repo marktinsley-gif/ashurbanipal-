@@ -3,7 +3,7 @@
 import { BUILDING_NAMES, GOODS, PLACE_BY_ID, REGION_BY_ID, REGIONS, SPOTS } from '../data/map.js';
 import { RULER_BY_HOME } from '../data/rulers.js';
 import { routeLeaders } from '../engine/game.js';
-import { PLAYER_COLOURS } from './board.js';
+import { colourOf } from '../data/colours.js';
 import { SOURCES } from './panels.js';
 
 const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -190,7 +190,7 @@ async function drawResult(canvas, game) {
   c.drawImage(city, 500, 0, 1200, 345, -60, 70, 1200, 345); // the gate stands behind the winner
   const face = (i, x, y, r) => {
     const p = game.players[i];
-    c.fillStyle = p.home ? REGION_BY_ID[p.home].colour : PLAYER_COLOURS[i];
+    c.fillStyle = p.home ? REGION_BY_ID[p.home].colour : colourOf(game.players, i).hex;
     c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
     c.save();
     c.beginPath(); c.arc(x, y, r * 0.9, 0, 7); c.clip();
@@ -227,7 +227,7 @@ async function drawResult(canvas, game) {
     c.beginPath(); c.roundRect(60, y, W - 120, 130, 14); c.fill();
     face(i, 134, y + 65, 50);
     c.textAlign = 'left';
-    c.fillStyle = PLAYER_COLOURS[i];
+    c.fillStyle = colourOf(game.players, i).hex;
     c.strokeStyle = cream;
     c.lineWidth = 3;
     c.beginPath(); c.arc(218, y + 33, 12, 0, 7); c.fill(); c.stroke();
@@ -288,28 +288,28 @@ export function summary(s) {
   const t = titles(s);
   return {
     ranking: s.result.ranking,
-    players: s.players.map((p, i) => ({ name: p.name, home: p.home, points: p.points, title: t[i].name, words: inscription(s, i), from: { ...p.from } })),
+    players: s.players.map((p, i) => ({ name: p.name, colour: colourOf(s.players, i).id, home: p.home, points: p.points, title: t[i].name, words: inscription(s, i), from: { ...p.from } })),
   };
 }
 
 /** The titles, and a place for the tablet, on the results screen. */
 export function annals(s, h) {
   const t = titles(s);
-  return `<ul class="an-titles">${s.result.ranking.map((i) => `<li>${h.portrait(s.players[i].home, 'an-face')}<span><b>${t[i].name}</b><small>${h.pchip(i)}${h.esc(s.players[i].name)}, ${t[i].say}</small></span></li>`).join('')}</ul>
+  return `<ul class="an-titles">${s.result.ranking.map((i) => `<li>${h.portrait(s.players[i].home, 'an-face')}<span><b>${t[i].name}</b><small>${h.pchip(i, s.players)}${h.esc(s.players[i].name)}, ${t[i].say}</small></span></li>`).join('')}</ul>
     <div class="buttons an-buttons"><button id="an-result">Share the results</button><button id="an-open">Read the royal tablets</button></div>`;
 }
 /** Opens the pictures of a game (see summary): its result, or the tablets. Games kept before the result picture lack its
  * points by kind, so they have tablets only. It sits outside the part of the page that is redrawn. */
 export function openTablets(game, h, first = game.ranking[0]) {
   closeTablets();
-  document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="annals"><div class="dialog an-dialog" role="dialog" aria-modal="true" aria-label="Pictures of the game"><nav>${game.players[0].from ? '<button data-tablet="result">Results</button>' : ''}${game.ranking.map((i) => `<button data-tablet="${i}">${h.pchip(i)}${h.esc(game.players[i].name)}</button>`).join('')}</nav><canvas></canvas><div class="buttons"><button class="primary" id="an-share">Share or save the picture</button><button id="an-close">Close</button></div></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="overlay" id="annals"><div class="dialog an-dialog" role="dialog" aria-modal="true" aria-label="Pictures of the game"><nav>${game.players[0].from ? '<button data-tablet="result">Results</button>' : ''}${game.ranking.map((i) => `<button data-tablet="${i}">${h.pchip(i, game.players)}${h.esc(game.players[i].name)}</button>`).join('')}</nav><canvas></canvas><div class="buttons"><button class="primary" id="an-share">Share or save the picture</button><button id="an-close">Close</button></div></div></div>`);
   const box = document.getElementById('annals');
   let shown;
   const show = (i) => {
     box.querySelectorAll('[data-tablet]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tablet === String(i)));
     shown = i;
     if (i === 'result') drawResult(box.querySelector('canvas'), game);
-    else drawTablet(box.querySelector('canvas'), game.players[i].words, game.players[i].home, PLAYER_COLOURS[i]);
+    else drawTablet(box.querySelector('canvas'), game.players[i].words, game.players[i].home, colourOf(game.players, i).hex);
   };
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button');

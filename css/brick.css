@@ -118,8 +118,7 @@
 @media (max-width: 760px) { :root .pboard table { min-width: 820px; } }
 :root :is(.panel, .turn, .pboard, .side > section) { box-shadow: inset 0 0 0 1px light-dark(#ffffffb0, #ffffff12), 0 3px 12px #0005; }
 :root .bar { border-bottom: 3px solid var(--a-metal); }
-/* Outlines for the black player at night and the white player by day, which would vanish into the panel. */
-:root [style*='--pc:#212121'] { --pedge: light-dark(#212121, #9db3b6); } :root [style*='--pc:#fafafa'] { --pedge: light-dark(#8b8468, #fafafa); }
+/* Colours that would vanish into the panel, such as white by day, have an outline: --pedge, set in js/data/colours.js. */
 :root :is(.pl, .pb-head) { border-left-color: var(--pedge, var(--pc)); }
 :root .pboard td.built.built { border-color: var(--pedge, #0006); }
 .pchip { box-shadow: 0 0 0 1px light-dark(#0005, #ffffff73); }
@@ -129,12 +128,12 @@
 :root .land { fill: transparent; pointer-events: all; }
 .river-bank { fill: none; stroke: #2c6f7a; stroke-width: 5.6; stroke-linecap: round; opacity: .75; }
 :root .river:not(.link) { stroke: #86c3c8; stroke-width: 3.6; }
-:root .region-area { opacity: .2; }
+:root .region-area { opacity: .36; }
 :root .place-name { stroke: #f3e6c2; }
 :root .place-name.cap { font-size: 16px; }
 .cap-edge { fill: #0a2b33; }
 .cap-mark { stroke: #f2bd3a; stroke-width: 2.4; }
 .cap-star { fill: #fff6dc; }
-/* Region names: cream on a dark plate edged in the region's colour, readable over any ground. */
-.region-plate { fill: #0a2b33; stroke-width: 2; }
+/* Region names: cream on a dark plate, readable over any ground. The plate's edge turns gold when the region scores this era. */
+.region-plate { fill: #0a2b33; stroke: #4f7f88; stroke-width: 2; }
 :root .region-label { font-size: 19.5px; letter-spacing: .5px; fill: #fbf4df; stroke: none; }
