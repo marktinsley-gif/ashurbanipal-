@@ -289,11 +289,15 @@ export function marketsFrom(state, player, place) {
 
 // ------------------------------------------------------------------ costs
 
-/** The goods a building of this type and level needs, as a list. */
-export function buildingGoods(state, player, type, level, drop) {
+/** The goods a building of this type and level needs before any discount, as a list. */
+export function fullGoods(state, type, level) {
   const recipe = state.settings.recipes[type];
-  const n = state.settings.buildGoods[level - 1];
-  const goods = Array.from({ length: n }, (_, i) => recipe[i % recipe.length]);
+  return Array.from({ length: state.settings.buildGoods[level - 1] }, (_, i) => recipe[i % recipe.length]);
+}
+
+/** The goods a player pays for: the full list, less one with that type's discount tile. */
+export function buildingGoods(state, player, type, level, drop) {
+  const goods = fullGoods(state, type, level);
   if (state.players[player].techs.includes('d' + type) && goods.length) {
     // The player chooses which good the discount tile removes; it may leave none (Mark, 2026-12-23).
     const i = drop && goods.includes(drop) ? goods.lastIndexOf(drop) : goods.length - 1;
