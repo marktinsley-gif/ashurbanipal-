@@ -681,9 +681,9 @@ function renderGame() {
     </div>
     <aside class="side">
       ${playerCards(s, H)}
-      ${payoutPanel(s, me(), H)}
-      ${marketTable(s, app.sel.choice?.region ?? null, H)}
       ${eraTrack(s, H)}
+      ${marketTable(s, app.sel.choice?.region ?? null, H)}
+      ${payoutPanel(s, me(), H)}
       ${moveList(s, H)}
     </aside>
   </main>
