@@ -7,10 +7,10 @@
 export const COLOURS = [
   { id: 'red', name: 'Red', hex: '#f01414', ink: '#fff' }, // bright, to stand clear of the stables brown
   { id: 'blue', name: 'Blue', hex: '#1c2f9c', ink: '#fff', night: '#8fa0f0' },
-  { id: 'black', name: 'Black', hex: '#212121', ink: '#fff', night: '#9db3b6', near: 'green' },
+  { id: 'black', name: 'Black', hex: '#212121', ink: '#fff', night: '#9db3b6' },
   { id: 'white', name: 'White', hex: '#fafafa', ink: '#212121', day: '#8b8468', near: 'turquoise' },
   { id: 'turquoise', name: 'Turquoise', hex: '#2fe6dc', ink: '#212121', day: '#12857f', near: 'white' },
-  { id: 'green', name: 'Dark green', hex: '#0a4f4a', ink: '#fff', night: '#5fb3a8', near: 'black' },
+  { id: 'lime', name: 'Lime', hex: '#c8f02e', ink: '#212121', day: '#66800f' },
 ];
 const BY_ID = Object.fromEntries(COLOURS.map((c) => [c.id, c]));
 
