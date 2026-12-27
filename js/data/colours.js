@@ -5,8 +5,8 @@
  * panels of that look. `near` is the colour hardest to tell it from, so the two are kept apart when possible.
  */
 export const COLOURS = [
+  { id: 'red', name: 'Red', hex: '#f01414', ink: '#fff' }, // bright, to stand clear of the stables brown
   { id: 'blue', name: 'Blue', hex: '#1c2f9c', ink: '#fff', night: '#8fa0f0' },
-  { id: 'magenta', name: 'Magenta', hex: '#d6177d', ink: '#fff' },
   { id: 'black', name: 'Black', hex: '#212121', ink: '#fff', night: '#9db3b6', near: 'green' },
   { id: 'white', name: 'White', hex: '#fafafa', ink: '#212121', day: '#8b8468', near: 'turquoise' },
   { id: 'turquoise', name: 'Turquoise', hex: '#2fe6dc', ink: '#212121', day: '#12857f', near: 'white' },
