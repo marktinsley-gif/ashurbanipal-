@@ -129,7 +129,7 @@ export function payoutPanel(s, you, h) {
     return `<li class="${mine !== null && mine === mineBest && mine > 0 ? 'best' : ''}"><span class="po-reg">${regionDie(REGIONS.indexOf(r) + 1, 22)}${h.esc(r.name)}</span>
       <span class="po-bar">${total ? order.filter((i) => pay[i]).map((i) => `<i style="width:${(pay[i] / max) * 100}%;${colourStyle(colourOf(s.players, i))};background:var(--pc)" title="${h.esc(s.players[i].name)}: ${maybe.has(i) ? 'up to ' : ''}${pay[i]} silver"><b>${pay[i] / max > 0.09 ? pay[i] + star(maybe.has(i)) : ''}</b></i>`).join('') : '<em>nothing built</em>'}</span>
       ${mine !== null ? `<span class="po-you" title="What you would get">${mine ? `+${mine}${star(maybe.has(you))}` : '–'}</span>` : ''}</li>`;
-  }).join('')}</ol><p class="muted small">Whoever produces, everyone's buildings in that region sell. Amounts assume each building sells at the best price it can reach. <sup>*</sup>This player can choose another market, so may get less. ${Number.isInteger(you) ? 'Gold marks where you would get the most.' : ''}</p></section>`;
+  }).join('')}</ol><p class="muted small">Whoever produces, everyone's buildings in that region sell. Amounts assume each building sells at the best price it can reach. <sup>*</sup>This player can choose another market, so may get less. Goods that can only be sold by paying tolls may be kept back. ${Number.isInteger(you) ? 'Gold marks where you would get the most.' : ''}</p></section>`;
 }
 
 // ------------------------------------------------------------------ new moves on the map

@@ -24,6 +24,7 @@ export const SETTING_LABELS = {
   leadersScoreLater: 'First two scoring regions are never a player’s home region (true or false)',
   homeMultiplier: 'Majority points multiplier in your ruler’s home region',
   sellConnected: 'Producing sells at any connected market (owner chooses), not just the region’s own',
+  holdBack: 'Players who would pay tolls may keep goods back when a region produces (true or false)',
   assyriaHomeMultiplier: 'Majority points multiplier in Assyria for Ashurbanipal',
   homeEveryEra: 'Home region also scores for you every era (true or false; test option)',
   develop: 'Develop action on (true or false)',
@@ -90,7 +91,9 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 [[connections]]
 
 <h3>Produce</h3>
-<p>Every building in the chosen region produces, including other players'. Each building's goods sell in a market its owner can reach from the building's town along built connections. If a building can reach more than one, its owner chooses where, paying tolls as usual (the region's own market is suggested first). You're only asked when you have a choice. Everyone is paid at the prices from <i>before</i> production. Once everyone has sold, the price of each good falls in each market by the amount sold there.</p>
+<p>Every building in the chosen region produces, including other players'. Each building's goods sell in a market its owner can reach from the building's town along built connections. If a building can reach more than one, its owner chooses where, paying tolls as usual (the region's own market is suggested first). You pay for each connection once per production, however many goods or buildings use it.</p>
+<p><b>Keeping goods back:</b> if every market a building can reach would mean paying tolls, you may choose not to sell its goods. You get no silver for them, pay no tolls, and they don't lower the price. A forge kept back doesn't score its point. You're only asked when you have a choice.</p>
+<p>Everyone is paid at the prices from <i>before</i> production. Once everyone has sold, the price of each good falls in each market by the amount sold there.</p>
 [[produce]]
 
 <h3>Develop</h3>
