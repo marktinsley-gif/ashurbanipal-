@@ -112,7 +112,7 @@ export const RULES_HTML = `<h3>The game in brief</h3>
 [[tiles]]
 
 <h3>End of era scoring</h3>
-<p>At the end of each era two regions score. In each, the players with the most buildings there win points: 8, 4, 2 and 0 in the era's first region, and 4, 2, 0 and 0 in its second. You need at least one building in a region to score there.</p>
+<p>At the end of each era two regions score. In each, the players with the most buildings there win points: 12, 6, 3 and 0 in the era's first region, and 6, 3, 0 and 0 in its second. You need at least one building in a region to score there.</p>
 [[majority]]
 <ul>
 <li><b>Ties:</b> the tied player with more connections touching the region comes first. Players who are still tied share the points of their places, rounded down.</li>

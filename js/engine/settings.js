@@ -37,13 +37,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Buildings, by level 1 to 8
   buildSilver: [0, 0, 0, 0, 0, 0, 0, 0], // flat fee on top of the goods: none (Mark, 2026-12-22)
   output: [1, 1, 1, 2, 2, 2, 3, 3], // goods produced
-  buildingPoints: [0, 1, 2, 3, 4, 6, 8, 10], // scored when built (Mark, 2026-12-26), rising every level
+  buildingPoints: [0, 2, 3, 4, 6, 9, 12, 15], // scored when built (Mark, 2026-12-26), rising every level; up by half (2026-12-28)
   // Building jobs (2026-12-24, first guesses): each type differs in one way.
   // Points and output by type replace the shared rows above for that type.
   pointsByType: {
-    T: [0, 0, 0, 1, 5, 11, 19, 28], // weaving house: nothing early, a lot late (Mark, 2026-12-25: clearly different)
-    G: [2, 3, 4, 4, 5, 6, 8, 10], // farm: steady from level 1
-    I: [0, 0, 1, 2, 3, 5, 7, 9], // forge: scores a little less when built...
+    T: [0, 0, 0, 2, 6, 14, 24, 35], // weaving house: nothing early, a lot late (Mark, 2026-12-25: clearly different)
+    G: [3, 4, 6, 6, 8, 9, 12, 15], // farm: steady from level 1
+    I: [0, 0, 2, 3, 4, 8, 10, 14], // forge: scores a little less when built...
   },
   outputByType: {
     I: [1, 1, 2, 2, 3, 3, 4, 4], // ...but produces more (tuned down from 2-5: it flooded the game with silver)
@@ -69,8 +69,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   tollSea: 2, // points to the owner when someone else uses their sea lane
 
   // Era scoring: points for 1st, 2nd, 3rd, 4th most buildings in the region.
-  primaryPoints: [8, 4, 2, 0],
-  secondaryPoints: [4, 2, 0, 0],
+  // Up by half so that tolls count for less (Mark, 2026-12-28).
+  primaryPoints: [12, 6, 3, 0],
+  secondaryPoints: [6, 3, 0, 0],
 });
 
 /** Merge saved or edited settings over the defaults, keeping only known keys. */
