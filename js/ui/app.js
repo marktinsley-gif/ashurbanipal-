@@ -70,15 +70,18 @@ const REBALANCED = {
   7: [], // shuffled order of play and Tribute tiles: older games can't be replayed
   8: [], // selling at connected markets: older games can't be replayed
   9: [], // goods can be kept back when producing: older games can't be replayed
+  10: ['buildingPoints', 'pointsByType', 'primaryPoints', 'secondaryPoints'], // more points; games in progress keep the numbers they began with
 };
-const RULES_VERSION = 9;
+const RULES_VERSION = 10;
+const REPLAYS_FROM = 9; // games saved under this version or later can still be replayed
 function migrate() {
   const old = load();
   const from = old.rules ?? 0;
   if (from >= RULES_VERSION) return;
   const stale = new Set(Object.entries(REBALANCED).flatMap(([v, keys]) => (Number(v) > from ? keys : [])));
   const changes = Object.fromEntries(Object.entries(old.changes ?? {}).filter(([k]) => !stale.has(k)));
-  store({ rules: RULES_VERSION, changes, game: null, game2: null, game3: null, game4: null, game5: null, game6: null, game7: null, game8: null, hosted: null });
+  const oldGames = from < REPLAYS_FROM ? { game: null, game2: null, game3: null, game4: null, game5: null, game6: null, game7: null, game8: null, hosted: null } : {};
+  store({ rules: RULES_VERSION, changes, ...oldGames });
 }
 migrate();
 
