@@ -32,6 +32,7 @@ import { library } from './library.js';
 import { showMotion } from './motion.js';
 import { installSound, playSounds, speaker } from './sound.js';
 import { installUpdates } from './update.js';
+import { countEnd, countStart } from './count.js';
 import { installQuickBar, updateQuickBar } from './quickbar.js';
 import { emblem, eraTrack, marketTable, newMoves, payoutPanel, playerCards, regionDie, resultBars } from './panels.js';
 import { choiceHint, closeEraScene, eraScene, justRolled, moveList, regionCounts, rowRosette, rulerName, stele, victory } from './scenes.js';
@@ -730,6 +731,10 @@ function onChange() {
   }
   if (app.ctl instanceof GameController && !app.online) store({ game9: app.ctl.save() }); // game9: goods can be kept back (2026-12-27)
   if (app.ctl instanceof GameController && app.online === 'host') store({ hosted: app.ctl.isOver ? null : { ...app.ctl.save(), table: app.table.saveData() } });
+  if (app.ctl instanceof GameController && app.ctl.isOver && !app.ctl.counted) {
+    app.ctl.counted = true;
+    countEnd();
+  }
   // A choice made before the state moved on no longer applies.
   const s = viewState();
   if (s && app.sel.a !== null && (s.dice[app.sel.a]?.used || (app.sel.r !== null && s.dice[app.sel.r]?.used) || !myTurn())) resetSel();
@@ -747,6 +752,8 @@ function startLocal(fromSave) {
   if (fromSave && setup.settings?.leadersScoreLater === undefined) setup.settings = { ...setup.settings, leadersScoreLater: false };
   app.ctl?.stop?.();
   app.ctl = new GameController({ setup, history: fromSave?.history ?? [], speed: app.speed, onChange, onError: (e) => { console.error(e); app.message = 'Something went wrong: ' + e.message; render(); } });
+  app.ctl.counted = app.ctl.isOver; // opened again after it ended
+  if (!fromSave) countNew(setup);
   app.online = null;
   app.screen = 'game';
   app.showResults = true;
@@ -756,9 +763,17 @@ function startLocal(fromSave) {
   onChange();
 }
 
+/** Adds a new game to the count of games played. */
+function countNew(setup) {
+  const computers = setup.players.filter((p) => p.kind === 'bot').length;
+  countStart(setup.players.length - computers, computers);
+}
+
 /** Runs a game for the friends at this device's table: a new one, or one saved before the page closed. */
 function hostGame(setup, history, gameId) {
   app.ctl = new GameController({ setup, history, speed: app.speed, onChange, onError: (err) => console.error(err) });
+  app.ctl.counted = app.ctl.isOver;
+  if (!history) countNew(setup);
   app.table.attach(app.ctl, gameId);
   app.screen = 'game';
   app.showResults = true;
